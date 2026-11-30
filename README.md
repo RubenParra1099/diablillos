@@ -46,6 +46,7 @@ Modalidad **Torneo Mazatlán** en el Box score (y como modalidad por defecto del
 - **Desempate** si terminan empatados: A más outs a la defensiva, B menos ponches, C más hits, D más dejados en base, E más HR, F volado. Se calcula solo con las dos hojas; si no se lleva la hoja del rival o se va a volado, se elige en **Desempate** quién lo ganó y por qué criterio. El juego cuenta como ganado o perdido en récords, listas, resumen, en vivo y PDF (`g.tb`).
 - El **logo del torneo** (`img/torneo-mazatlan.png`) sale en la captura, la lista de juegos, el resumen, los PDF del box score y de la hoja, las tarjetas MVP, el resumen para WhatsApp y la vista en vivo. Las estadísticas tienen el filtro **Torneo Mazatlán** y usan las columnas de categorías chicas (EB, BT, Contacto).
 - Las reglas están en `js/calc.js` (`MZT`, `MZT_TB`, `mztTiebreak`).
+- **Cerrar el torneo**: en **Admin › Equipos › Editar › Datos**, la casilla *Torneo Mazatlán cerrado*. Los juegos del torneo se siguen viendo y cuentan en estadísticas, PDF y tarjetas, pero nadie (ni el administrador) puede editarlos, borrarlos ni capturar nuevos; en la lista salen como **Cerrado**. El servidor lo revisa en cada escritura (`closed` en los datos del equipo). Para corregir algo, se quita la casilla, se corrige y se vuelve a marcar.
 
 ## Reglas de lanzamientos (Little League / Pitch Smart)
 

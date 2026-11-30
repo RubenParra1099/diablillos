@@ -209,9 +209,17 @@ const roleIn = (u, teamId) => { const t = u.teams.find(t => t.id === teamId); re
 const canRead = (u, teamId) => !!roleIn(u, teamId);
 // Con la licencia vencida el equipo queda en solo lectura; el administrador puede seguir corrigiendo
 const canWrite = (u, teamId) => { const t = u.teams.find(t => t.id === teamId); if (!t) return false; return t.role === 'admin' || (['supervisor', 'editor'].includes(t.role) && !isExpired(t.data)); };
+// Modalidades cerradas (torneo terminado): sus juegos quedan en solo lectura para todos; el administrador puede reabrirlas
+const closedOf = d => Array.isArray(d && d.closed) ? d.closed.filter(m => ['trad', 'chupon', 'mzt'].includes(m)) : [];
+async function assertOpenGame(c, teamId, id, data) {
+  const t = (await c.query('select data from bs_teams where id = $1', [teamId])).rows[0], closed = closedOf(t && t.data); if (!closed.length) return;
+  const prev = (await c.query(`select data->>'mode' as mode from bs_games where id = $1 and team_id = $2`, [id, teamId])).rows[0];
+  const modes = [prev && (prev.mode || 'trad'), data && (data.mode || 'trad')].filter(Boolean);
+  if (modes.some(m => closed.includes(m))) fail(403, 'closed', 'Este torneo ya se cerró: sus juegos son de solo lectura.');
+}
 const teamColors = d => (d && d.colors && typeof d.colors === 'object') ? d.colors : null;
 const teamLook = d => ({ logo: (d && d.logo) || '', colors: teamColors(d), wordmark: (d && d.wordmark) || '', font: (d && d.font) || 'default', lettering: (d && d.lettering) || null, mode: (d && ['chupon', 'mzt'].includes(d.mode)) ? d.mode : 'trad',
-  plan: planOf(d), expires: (d && d.expires) || '', expired: isExpired(d) });
+  plan: planOf(d), expires: (d && d.expires) || '', expired: isExpired(d), closed: closedOf(d) });
 const publicTeam = t => ({ id: t.id, name: t.name, category: t.category, slug: t.slug || '', ...teamLook(t.data), role: t.role, own: t.own !== false });
 const publicMe = u => ({ id: u.id, email: u.email, name: u.name, isAdmin: u.isAdmin, isSupervisor: u.isSupervisor, mustChange: u.mustChange, teams: u.teams.map(publicTeam) });
 
@@ -408,10 +416,11 @@ export default async function handler(req, res) {
         const table = TABLES[b.col];
         if (!table || !validId(b.id)) fail(400, 'bad_request');
         if (op === 'put') {
-          if (!isObj(b.data)) fail(400, 'bad_request'); if (table === 'bs_games') b.data._by = me.name || me.email;
+          if (!isObj(b.data)) fail(400, 'bad_request'); if (table === 'bs_games') { await assertOpenGame(p, teamId, b.id, b.data); b.data._by = me.name || me.email; }
           const v = await upsertDoc(p, table, b.id, teamId, b.data, b.force ? undefined : ('base' in b ? b.base : undefined));
           return send(res, 200, { ok: true, version: v });
         }
+        if (table === 'bs_games') await assertOpenGame(p, teamId, b.id, null);
         await p.query(`delete from ${table} where id = $1 and team_id = $2`, [b.id, teamId]);
         return send(res, 200, { ok: true });
       }
@@ -460,7 +469,7 @@ export default async function handler(req, res) {
         try {
           await client.query('begin');
           for (const [id, d] of Object.entries(roster)) if (validId(id) && isObj(d)) await upsertDoc(client, 'bs_roster', id, teamId, d);
-          for (const [id, d] of Object.entries(games)) if (validId(id) && isObj(d)) await upsertDoc(client, 'bs_games', id, teamId, d);
+          for (const [id, d] of Object.entries(games)) if (validId(id) && isObj(d)) { await assertOpenGame(client, teamId, id, d); await upsertDoc(client, 'bs_games', id, teamId, d); }
           await client.query('commit');
         } catch (e) { await client.query('rollback').catch(() => {}); throw e; }
         finally { client.release(); }
@@ -545,6 +554,7 @@ export default async function handler(req, res) {
         const lettering = isObj(b.lettering) ? { tail: b.lettering.tail === 'thick' ? 'thick' : !!b.lettering.tail, fill: ['team', 'solid', 'varsity'].includes(b.lettering.fill) ? b.lettering.fill : 'white', tilt: !!b.lettering.tilt } : undefined;
         const mode = ['trad', 'chupon', 'mzt'].includes(b.mode) ? b.mode : undefined;
         const plan = PLANS.includes(b.plan) ? b.plan : undefined;
+        const closed = Array.isArray(b.closed) ? closedOf({ closed: b.closed }) : undefined;
         // Vigencia: fecha AAAA-MM-DD; vacía = sin vencimiento
         if (b.expires !== undefined && b.expires !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(String(b.expires))) fail(400, 'bad_date', 'La fecha de vencimiento no es válida.');
         const expires = b.expires === undefined ? undefined : String(b.expires);
@@ -571,6 +581,7 @@ export default async function handler(req, res) {
           if (mode !== undefined) data.mode = mode;
           if (plan !== undefined) data.plan = plan;
           if (expires !== undefined) { if (expires) data.expires = expires; else delete data.expires; }
+          if (closed !== undefined) { if (closed.length) data.closed = closed; else delete data.closed; }
           if (!slug && !cur.slug) slug = await freeSlug(p, name, category, b.id);
           await p.query('update bs_teams set name = $2, category = $3, data = $4::jsonb, slug = coalesce($5, slug) where id = $1', [b.id, name, category, JSON.stringify(data), slug || null]);
           return send(res, 200, { ok: true, id: b.id });

@@ -1247,6 +1247,7 @@ body.live .record{display:none!important}
       <label class="f">Modalidad por defecto<select id="atMode"><option value="trad">Tradicional (9 entradas)</option><option value="chupon">Chupón (10 bateadores por entrada, 4 entradas)</option><option value="mzt">Torneo Mazatlán · Pre-iniciación (5 entradas, 10 bateadores o 3 outs)</option></select></label>
       <label class="f">Paquete<select id="atPlan"><option value="basico">Básico · $1,500 por semestre</option><option value="gold">Gold · $3,000 por semestre</option><option value="pro">Pro · $7,500 por semestre</option></select></label>
       <label class="f">Vigencia hasta<span class="row" style="gap:6px;flex-wrap:nowrap"><input type="date" id="atExpires" style="flex:1;min-width:0"><button type="button" class="btn sm" id="atRenew" title="Seis meses a partir de hoy o del vencimiento actual">+6 meses</button></span></label>
+      <label class="inline-check" style="grid-column:1/-1" title="Los juegos del torneo se siguen viendo y cuentan en las estadísticas, pero nadie puede editarlos, borrarlos ni capturar nuevos"><input type="checkbox" id="atClosedMzt"> Torneo Mazatlán cerrado: sus juegos quedan de solo lectura</label>
       <label class="f">Dirección del equipo<input id="atSlug" maxlength="40" placeholder="Se genera del nombre" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
       <div id="atDup" class="check warn" hidden style="align-self:end"><b>REVISA</b><span id="atDupTxt"></span></div>
       <p class="hint" style="grid-column:1/-1;margin:0">El equipo se abre en <b id="atSlugUrl"></b>. Solo letras, números y guiones; si la dejas vacía se arma con el nombre.</p>
@@ -1364,8 +1365,11 @@ const rate = (n, d) => d > 0 ? fmtRate(n / d) : '—';
 const S = { roster: {}, games: {}, team: 'Mi equipo' };
 let draft = blankDraft();
 let editingRoster = null, pendingDelete = null, noTouched = false;
+// Modalidad cerrada por el administrador (torneo terminado): sus juegos son de solo lectura
+function closedMode(m) { try { return !!(curTeamObj && Array.isArray(curTeamObj.closed) && curTeamObj.closed.includes(m || 'trad')); } catch { return false; } }
 function blankDraft() {
   let tm = null; try { tm = curTeamObj && curTeamObj.mode; } catch {}
+  if (closedMode(tm)) tm = null;
   if (tm === 'chupon') return { id: null, no: '', liga: '', date: today(), opp: '', ha: 'L', inns: 4, notes: '',
     slots: Array.from({ length: 12 }, () => ({ pid: '', pos: '', sub: null })), cells: {},
     them: Array(4).fill(''), themE: '', pit: [], fld: {}, legacy: null, mode: 'chupon', bpi: 10,
@@ -1805,7 +1809,7 @@ async function initStore() {
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => t.hidden = true, 2800); }
 async function guarded(fn, okMsg) {
   try { await fn(); if (okMsg) toast(okMsg); }
-  catch (e) { const c = e && e.code; if (c === 'auth') { showAuth('login'); return; } if (c === 'handled') { toast(e.message); return; } if (c === 'forbidden' || c === 'network') { toast(e.message); return; } if (c === 'too_big') { toast('El registro es demasiado grande. Usa una foto más pequeña.'); return; } if (e && e.status === 0 || c === 'server') { toast(e.message && e.message !== 'error' ? e.message : 'No se pudo guardar. Revisa tu conexión.'); return; } toast(c === 'invalid_argument' ? 'No tienes permiso para modificar estos datos.' : c === 'quota_exceeded' ? 'Se llenó el almacenamiento: elimina juegos viejos.' : 'No se pudo guardar. Intenta de nuevo.'); }
+  catch (e) { const c = e && e.code; if (c === 'auth') { showAuth('login'); return; } if (c === 'handled') { toast(e.message); return; } if (c === 'forbidden' || c === 'closed' || c === 'network') { toast(e.message); return; } if (c === 'too_big') { toast('El registro es demasiado grande. Usa una foto más pequeña.'); return; } if (e && e.status === 0 || c === 'server') { toast(e.message && e.message !== 'error' ? e.message : 'No se pudo guardar. Revisa tu conexión.'); return; } toast(c === 'invalid_argument' ? 'No tienes permiso para modificar estos datos.' : c === 'quota_exceeded' ? 'Se llenó el almacenamiento: elimina juegos viejos.' : 'No se pudo guardar. Intenta de nuevo.'); }
 }
 
 const players = () => Object.entries(S.roster).map(([id, p]) => ({ id, ...p })).sort((a, b) => (a.num ?? 999) - (b.num ?? 999) || String(a.name).localeCompare(b.name));
@@ -1979,6 +1983,7 @@ const CH_INNS = 4, CH_MAX = 5;
 function fitInns(n) { draft.inns = n; draft.them = draft.them.slice(0, n); while (draft.them.length < n) draft.them.push(''); $('#gInns').value = n; }
 function syncMode() {
   $('#gInns').max = isKid() ? CH_MAX : 15; $('#gMode').value = draft.mode || 'trad'; $('#gBpi').value = draft.bpi || 10; $('#gBpiWrap').hidden = !isCh(); $('#pitWrap').hidden = isKid();
+  $$('#gMode option').forEach(o => { o.disabled = o.value !== (draft.mode || 'trad') && closedMode(o.value); });
   $('#tourBar').hidden = !isMz(); if (isMz()) tourLogo(); $('#gTb').value = draft.tbw || ''; $('#gTbK').value = draft.tbk || 'F';
 }
 function syncMetaInputs() {
@@ -2397,6 +2402,7 @@ function buildOppLines(od) {
 }
 $('#btnSave').addEventListener('click', () => {
   const der = deriveSheet(draft), od = deriveOpp();
+  if (closedMode(draft.mode) || (draft.id && S.games[draft.id] && closedMode(gameMode(S.games[draft.id])))) { toast('Este torneo ya se cerró: sus juegos son de solo lectura.'); return; }
   if (!der.anyCell && !draft.legacy) { toast('Anota al menos un turno de tu equipo antes de guardar.'); return; }
   if (!draft.date) { toast('Pon la fecha del juego.'); return; }
   if (!od.anyCell && draft.pit.some(p => isNaN(ipToOuts(p.ip)))) { toast('Corrige el IP de los lanzadores (ej. 5.2).'); return; }
@@ -2428,7 +2434,7 @@ function renderGames() {
     return `<div class="game"><span class="date">${g.no ? '#' + esc(g.no) + ' · ' : ''}${esc(g.date)}</span>
       <span class="opp">${isTour(g) ? '<img class="tour-ico" src="/img/torneo-mazatlan.png" alt="" title="Mazatlán Baseball Tournament">' : ''}${g.ha === 'L' ? 'vs' : '@'} ${esc(g.opp)}${(ms => ms.length ? `<span class="mvpl"><span class="chip mvp">${ms.length > 1 ? 'MVP compartido' : 'MVP'}</span> ${ms.map(m => esc(pName(m.pid))).join(', ')} · ${fmtPts(ms[0].pts)}</span>` : '')(mvpsOf(g))}</span>
       <span class="score"><span class="chip ${s.res === 'G' ? 'w' : s.res === 'P' ? 'l' : ''}">${s.res}</span> ${s.us}–${s.them}${s.tb ? ' <span class="sub" title="Ganado o perdido por criterio de desempate">desempate</span>' : ''}</span>
-      <span class="acts"><button class="btn sm" data-act="view" data-id="${g.id}">Resumen</button><button class="btn sm edit-only" data-act="edit" data-id="${g.id}">Abrir box score</button><button class="btn sm danger edit-only" data-act="del" data-id="${g.id}">Eliminar</button></span>${conf}</div>`;
+      <span class="acts"><button class="btn sm" data-act="view" data-id="${g.id}">Resumen</button>${closedMode(gameMode(g)) ? '<span class="chip" title="El torneo se cerró: este juego es de solo lectura">Cerrado</span>' : `<button class="btn sm edit-only" data-act="edit" data-id="${g.id}">Abrir box score</button><button class="btn sm danger edit-only" data-act="del" data-id="${g.id}">Eliminar</button>`}</span>${conf}</div>`;
   }).join('');
 }
 $('#gamesList').addEventListener('click', e => {
@@ -5157,7 +5163,7 @@ function renderAdmTeams() {
   $('#admCards').innerHTML = '<button type="button" class="adm-new" data-a="tnew">+ Nuevo equipo</button>' + list.map(t => {
     const n = teamUsers(t.id).length;
     return `<div class="adm-card"><div class="adm-band" data-plate="${esc(t.id)}">${t.logo ? `<img class="lg" src="${esc(t.logo)}" alt="">` : `<span class="ini">${esc((t.name[0] || '?').toUpperCase())}</span>`}${t.wordmark ? `<img class="wm" src="${esc(t.wordmark)}" alt="${esc(t.name)}">` : '<span class="tp-name"></span>'}</div>
-      <div class="adm-cbody"><div><b>${esc(t.name)}</b>${t.category ? ` · <span class="sub" style="font-size:13.5px">${esc(t.category)}</span>` : ''}${t.mode === 'chupon' ? ' <span class="chip">Chupón</span>' : t.mode === 'mzt' ? ' <span class="chip">Torneo Mazatlán</span>' : ''}${t.slug ? `<div class="sub" style="font-size:12.5px">${esc(location.host)}/${esc(t.slug)}</div>` : ''}<div class="row" style="gap:8px;margin-top:4px">${planChip(t.plan)}${expTxt(t)}</div></div>
+      <div class="adm-cbody"><div><b>${esc(t.name)}</b>${t.category ? ` · <span class="sub" style="font-size:13.5px">${esc(t.category)}</span>` : ''}${t.mode === 'chupon' ? ' <span class="chip">Chupón</span>' : t.mode === 'mzt' ? ' <span class="chip">Torneo Mazatlán</span>' : ''}${(t.closed || []).includes('mzt') ? ' <span class="chip" title="Sus juegos del Torneo Mazatlán son de solo lectura">Mazatlán cerrado</span>' : ''}${t.slug ? `<div class="sub" style="font-size:12.5px">${esc(location.host)}/${esc(t.slug)}</div>` : ''}<div class="row" style="gap:8px;margin-top:4px">${planChip(t.plan)}${expTxt(t)}</div></div>
       <div class="adm-meta"><span><b>${t.players}</b> jugadores</span><span><b>${t.games}</b> juegos</span><span><b>${n}</b> con acceso</span></div>
       ${n ? '' : '<div class="check warn" style="padding:5px 9px"><b>SIN ACCESO</b><span>Nadie asignado</span></div>'}
       <div class="row" style="gap:6px"><button type="button" class="btn sm primary" data-a="tview" data-id="${esc(t.id)}">Ver datos</button><button type="button" class="btn sm" data-a="tedit" data-id="${esc(t.id)}">Editar</button><button type="button" class="btn sm" data-a="tacc" data-id="${esc(t.id)}">Acceso</button><button type="button" class="btn sm danger" data-a="tdel" data-id="${esc(t.id)}" aria-label="Eliminar ${esc(t.name)}">Eliminar</button></div></div></div>`;
@@ -5184,6 +5190,7 @@ function openTeamDlg(t, tab) {
   $('#atSlug').value = (t && t.slug) || ''; paintSlugUrl();
   // Equipo nuevo: Gold (el paquete principal) con seis meses de vigencia desde hoy
   $('#atPlan').value = t ? (t.plan || 'pro') : 'gold'; $('#atExpires').value = t ? (t.expires || '') : addDays(today(), 180);
+  $('#atClosedMzt').checked = !!(t && (t.closed || []).includes('mzt'));
   showLogo(t && t.logo); showWord(t && t.wordmark); setColorInputs(t && t.colors);
   $('#atFont').value = (t && t.font) || 'default'; const lt = (t && t.lettering) || {};
   $('#atTail').value = lt.tail === 'thick' ? 'thick' : (lt.tail ? 'thin' : ''); $('#atFill').value = lt.fill || 'white'; $('#atTilt').checked = !!lt.tilt;
@@ -5295,6 +5302,7 @@ $('#admTeamForm').addEventListener('submit', async e => {
   if (!$('#atName').value.trim()) { atTab('dat'); atErr('Escribe el nombre del equipo.'); $('#atName').focus(); return; }
   if (!checkDup()) { atTab('dat'); atErr('Ya existe un equipo con ese nombre y categoría.'); return; }
   const body = { op: 'adminTeamSave', id: admEditTeam || undefined, name: $('#atName').value, category: $('#atCat').value, mode: $('#atMode').value, slug: $('#atSlug').value, plan: $('#atPlan').value, expires: $('#atExpires').value,
+    closed: [...((adm.teams.find(t => t.id === admEditTeam) || {}).closed || []).filter(m => m !== 'mzt'), ...($('#atClosedMzt').checked ? ['mzt'] : [])],
     colors: $('#atColorDef').checked ? null : { primary: $('#atColor').value, secondary: $('#atColor2').value }, font: $('#atFont').value,
     lettering: { tail: $('#atTail').value === 'thick' ? 'thick' : !!$('#atTail').value, fill: $('#atFill').value, tilt: $('#atTilt').checked } };
   if (admLogo !== undefined) body.logo = admLogo;

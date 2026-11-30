@@ -116,6 +116,26 @@ await call({ op: 'adminTeamSave', id: team, name: 'Diablillos', category: 'Infan
 r = await call(null, { team });
 ok('al quitar el vencimiento vuelve a estar vigente', !r.team.expired && r.team.expires === '' && r.canEdit);
 
+// Torneo cerrado: sus juegos quedan de solo lectura; los demás se siguen capturando
+await call({ op: 'put', team, col: 'games', id: 'gmz1', data: { date: '2026-11-20', opp: 'Tiburones', mode: 'mzt' }, base: null });
+await call({ op: 'adminTeamSave', id: team, name: 'Diablillos', category: 'Infantil', closed: ['mzt', 'otra'] });
+r = await call(null, { team });
+ok('el torneo cerrado se marca en el equipo', JSON.stringify(r.team.closed) === '["mzt"]' && r.games.gmz1, JSON.stringify(r.team.closed));
+r = await call({ op: 'put', team, col: 'games', id: 'gmz1', data: { date: '2026-11-20', opp: 'Tiburones', mode: 'mzt' } });
+ok('un juego del torneo cerrado no se edita (ni el administrador)', r.code === 403 && r.error === 'closed');
+r = await call({ op: 'put', team, col: 'games', id: 'gmz1', data: { date: '2026-11-20', opp: 'Tiburones', mode: 'trad' } });
+ok('cambiarle la modalidad no lo saca del torneo cerrado', r.code === 403 && r.error === 'closed');
+r = await call({ op: 'put', team, col: 'games', id: 'gmz2', data: { date: '2026-11-29', opp: 'Delfines', mode: 'mzt' }, base: null });
+ok('no se capturan juegos nuevos del torneo cerrado', r.code === 403 && r.error === 'closed');
+r = await call({ op: 'del', team, col: 'games', id: 'gmz1' });
+ok('un juego del torneo cerrado no se borra', r.code === 403 && r.error === 'closed');
+r = await call({ op: 'put', team, col: 'games', id: 'gtr1', data: { date: '2026-11-29', opp: 'Delfines', mode: 'trad' }, base: null });
+ok('los juegos de otra modalidad se siguen capturando', r.code === 200);
+await call({ op: 'del', team, col: 'games', id: 'gtr1' });
+await call({ op: 'adminTeamSave', id: team, name: 'Diablillos', category: 'Infantil', closed: [] });
+r = await call({ op: 'del', team, col: 'games', id: 'gmz1' });
+ok('al reabrir el torneo se vuelve a poder modificar', r.code === 200);
+
 // Juego en vivo
 r = await call({ op: 'livePut', team, snap: { status: 'live' } });
 ok('sin enlace no se puede transmitir', r.code === 404 && r.error === 'live_off');
