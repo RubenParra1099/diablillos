@@ -632,6 +632,15 @@ tr.pos-cut td{border-bottom:2px dashed var(--warn)}
 .pos-strk.p{color:var(--loss);background:var(--bad-bg)}
 .pos-legend{display:flex;flex-wrap:wrap;gap:4px 16px}
 .pos-legend i{display:inline-block;width:20px;border-top:2px dashed var(--warn);vertical-align:middle;margin-right:6px}
+.home-mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.home-mod{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.home-mod:hover{border-color:var(--line-strong);background:var(--hover)}
+.home-mod:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.home-mod .t{font:700 22px var(--f-display);letter-spacing:.03em;text-transform:uppercase;color:var(--accent);line-height:1}
+.home-mod .ld{display:flex;align-items:center;gap:10px;font-size:13.5px}
+.home-mod .ld b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.home-mod .ld span{font:600 13px var(--f-mono);color:var(--muted)}
+.home-mod .home-go{align-self:flex-end}
 @media (max-width:480px){.pos-leader{grid-template-columns:auto 1fr}.pos-leader .rec{grid-column:1/-1;text-align:left;display:flex;align-items:baseline;gap:10px}}
 .inline-check{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink)}
 @media (prefers-reduced-motion:no-preference){.btn,nav.tabs button,.seg button{transition:background .12s,opacity .12s}}
@@ -1135,7 +1144,7 @@ body.live .record{display:none!important}
 
   <section id="v-posiciones" class="view" hidden>
     <div class="panel">
-      <div class="row spread"><h2>Posiciones</h2><span class="sub" id="posTitle"></span></div>
+      <div class="row spread"><h2>Posiciones</h2><div class="row" style="align-items:center"><span class="sub" id="posTitle"></span><button class="btn sm plat-only" id="posHome" type="button">Tus equipos</button></div></div>
       <div class="pos-leaders" id="posLeaders"></div>
       <div class="pos-zones" id="posZones"></div>
       <div class="sub pos-legend" id="posLegend"></div>
@@ -1172,6 +1181,8 @@ body.live .record{display:none!important}
       <p class="hint" id="homeHint" style="margin:0">Cargando tus equipos…</p>
     </div>
     <div class="home-kpis" id="homeKpis"></div>
+    <div class="home-grp">Módulos</div>
+    <div class="home-mods" id="homeMods"></div>
     <div class="home-bar">
       <h3>Tus equipos</h3>
       <input type="search" id="homeQ" placeholder="Buscar equipo o categoría…" aria-label="Buscar equipo" hidden>
@@ -1550,10 +1561,10 @@ function syncPath() {
 const PLANS = ['basico', 'gold', 'pro'], PLAN_LAB = { basico: 'Básico', gold: 'Gold', pro: 'Pro' };
 const curPlan = () => curTeamObj && curTeamObj.plan ? curTeamObj.plan : 'pro';
 const has = need => PLANS.indexOf(curPlan()) >= PLANS.indexOf(need);
-const VIEW_PLAN = { bateo: 'gold', pitcheo: 'gold', fildeo: 'gold', ind: 'pro', proy: 'pro' };
+const VIEW_PLAN = { bateo: 'gold', pitcheo: 'gold', fildeo: 'gold', ind: 'pro', proy: 'pro', posiciones: 'pro' };
 const PLAN_SELL = {
   gold: ['Estadísticas acumuladas', 'Bateo, pitcheo y fildeo de toda la temporada, ¿quién puede lanzar hoy?, la ficha de cada jugador con sus números y metas, el reporte contra cada rival, el enlace para papás y el reporte de temporada en PDF.'],
-  pro: ['Sabermetría Inversport', 'Indicadores avanzados (wOBA, FIP, BABIP, DER), lineup sugerido, alertas para el coach, mapa de batazos y hacia dónde batean, y la proyección de cada jugador con su PDF.'],
+  pro: ['Sabermetría Inversport', 'Indicadores avanzados (wOBA, FIP, BABIP, DER), lineup sugerido, alertas para el coach, mapa de batazos y hacia dónde batean, la proyección de cada jugador con su PDF y la tabla de posiciones de la liga.'],
 };
 const planChip = p => `<span class="plan-chip plan-${PLANS.includes(p) ? p : 'pro'}">${PLAN_LAB[p] || 'Pro'}</span>`;
 const expTxt = t => !t.expires ? '<span class="sub" style="font-size:12px">Sin vencimiento</span>' : t.expired ? `<span class="exp-bad" style="font-size:12px">Venció el ${esc(fmtDay(t.expires))}</span>` : `<span class="sub" style="font-size:12px">Vence el ${esc(fmtDay(t.expires))}</span>`;
@@ -1603,7 +1614,7 @@ async function loadHome() {
   me = j.me; markOwner(); homeStats = j.stats || {}; curTeam = null; curTeamObj = null; apiCanEdit = false; SHARES = {};
   setPlat(true); renderAuthUI(); renderHome(); syncPath();
   if (outbox().length) setTimeout(flushOutbox);
-  if (curView !== 'admin') showView('inicio');
+  if (curView !== 'admin' && curView !== 'posiciones') showView('inicio');
   if (me.mustChange && !$('#pwDlg').open) openPwDlg(true);
 }
 function renderHome() {
@@ -1654,7 +1665,7 @@ function filterHome() {
 // Cambiar entre el inicio (/) y un equipo (/aguilas) sin recargar la página
 async function enterRoute() {
   if (!pathSlug()) {
-    homeMode = true; setPlat(true); showView('inicio'); await loadHome(); return;
+    homeMode = true; setPlat(true); showView(location.hash === '#posiciones' ? 'posiciones' : 'inicio'); await loadHome(); return;
   }
   saveDraftLocal(); draftCloud(true);
   homeMode = false; setPlat(false); curTeam = null; curTeamObj = null; slugTried = false; syncSince = '';
@@ -1823,7 +1834,7 @@ async function initStore() {
   try { db = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch { db = null; }
   if (!db && !IN_CLAUDE) {
     try {
-      api = true; if (homeMode) { setPlat(true); if (curView !== 'admin') showView('inicio'); } await apiLoad(); startPoll();
+      api = true; if (homeMode) { setPlat(true); if (curView !== 'admin' && curView !== 'posiciones') showView('inicio'); } await apiLoad(); startPoll();
       return;
     } catch (e) {
       if (e.code === 'auth' || e.code === 'setup') { api = true; showAuth(e.code === 'setup' ? 'setup' : 'login'); return; }
@@ -1995,7 +2006,8 @@ function renderSubTabs() {
 function showView(v) {
   if (v !== 'captura' && document.body.classList.contains('fs')) setFs(false);
   curView = v; if (v !== 'inicio') lastIn[groupOf(v)] = v;
-  const need = VIEW_PLAN[v], lock = !!need && !has(need);
+  // Desde el inicio de la plataforma Posiciones es un módulo aparte y no depende del paquete de un equipo
+  const need = VIEW_PLAN[v], lock = !!need && !has(need) && !(homeMode && v === 'posiciones');
   document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'v-' + (lock ? 'locked' : v));
   if (lock) renderLocked(v, need);
   renderSubTabs();
@@ -5577,6 +5589,14 @@ function renderPosiciones(P = POS_DEMO) {
   $('#posLegend').innerHTML = `<span><i></i>Pasan a playoffs los primeros ${P.playoff} de cada zona</span><span>JV = juegos detrás del líder · G/P = racha ganadora o perdedora</span><span>${esc(P.note)}</span>`;
 }
 renderPosiciones();
+// Tarjeta del módulo en el inicio: los líderes de cada zona
+function renderHomeMods(P = POS_DEMO) {
+  const ld = z => { const t = standings(z.teams)[0]; return `<div class="ld"><span class="pos-logo" style="--c1:${t.c1};--c2:${t.c2}"><img src="/img/lmb/${esc(t.ab)}.png" alt=""></span><b>${esc(t.name)}</b><span>${t.w}-${t.l}</span></div>`; };
+  $('#homeMods').innerHTML = `<button type="button" class="home-mod" id="modPos"><div><div class="t">Posiciones</div><div class="sub">${esc(P.title)} · líderes por zona</div></div>${P.zones.map(ld).join('')}<span class="home-go">Ver tabla →</span></button>`;
+}
+renderHomeMods();
+$('#homeMods').addEventListener('click', e => { if (e.target.closest('#modPos')) showView('posiciones'); });
+$('#posHome').addEventListener('click', () => { showView('inicio'); renderHome(); });
 
 function renderAll() {
   renderSeasonSel(); renderHeader(); renderGames(); renderDemoBar(); renderBat(); renderPitStats(); renderFld(); renderInd(); renderProj(); renderRoster();
