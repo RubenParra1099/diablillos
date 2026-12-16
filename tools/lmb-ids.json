@@ -1,0 +1,3193 @@
+{
+ "_nota": "IDs de MLB de lmb.com.mx/equipos/<slug>/roster. Generado por fetch-lmb-ids.cjs.",
+ "UL": [
+  {
+   "id": "594105",
+   "n": "Aldo Montes",
+   "num": "37"
+  },
+  {
+   "id": "687166",
+   "n": "Austin Pope",
+   "num": "40"
+  },
+  {
+   "id": "592165",
+   "n": "Brandon Brennan",
+   "num": "65"
+  },
+  {
+   "id": "681493",
+   "n": "Eddy Demurias",
+   "num": "31"
+  },
+  {
+   "id": "660431",
+   "n": "Hector Perez",
+   "num": "8"
+  },
+  {
+   "id": "606930",
+   "n": "Jacob Barnes",
+   "num": "67"
+  },
+  {
+   "id": "681475",
+   "n": "Luke Albright",
+   "num": "32"
+  },
+  {
+   "id": "660826",
+   "n": "Lupe Chavez",
+   "num": "98"
+  },
+  {
+   "id": "641582",
+   "n": "Matt Foster",
+   "num": "80"
+  },
+  {
+   "id": "703722",
+   "n": "Miguel Vazquez",
+   "num": "56"
+  },
+  {
+   "id": "807586",
+   "n": "Omar Araujo",
+   "num": "46"
+  },
+  {
+   "id": "606273",
+   "n": "Roenis Elías",
+   "num": "55"
+  },
+  {
+   "id": "641682",
+   "n": "Ryan Hendrix",
+   "num": "68"
+  },
+  {
+   "id": "641852",
+   "n": "Thomas McIlraith",
+   "num": "95"
+  },
+  {
+   "id": "657053",
+   "n": "Touki Toussaint",
+   "num": "88"
+  },
+  {
+   "id": "681944",
+   "n": "Dean Nevarez",
+   "num": "5"
+  },
+  {
+   "id": "516472",
+   "n": "Francisco Arcia",
+   "num": "39"
+  },
+  {
+   "id": "808525",
+   "n": "Jorge Ramirez",
+   "num": "64"
+  },
+  {
+   "id": "668210",
+   "n": "Adrian Tovalin",
+   "num": "99"
+  },
+  {
+   "id": "804107",
+   "n": "Albert Lara",
+   "num": "62"
+  },
+  {
+   "id": "544369",
+   "n": "Didi Gregorius",
+   "num": "18"
+  },
+  {
+   "id": "666703",
+   "n": "Eguy Rosario",
+   "num": "13"
+  },
+  {
+   "id": "656371",
+   "n": "Isan Díaz",
+   "num": "1"
+  },
+  {
+   "id": "676733",
+   "n": "Mason Martin",
+   "num": "31"
+  },
+  {
+   "id": "677977",
+   "n": "Edgar Robles",
+   "num": "66"
+  },
+  {
+   "id": "658668",
+   "n": "Edward Olivares",
+   "num": "53"
+  },
+  {
+   "id": "669219",
+   "n": "Je'Von Ward",
+   "num": "36"
+  },
+  {
+   "id": "686659",
+   "n": "Julian Escobedo",
+   "num": "3"
+  },
+  {
+   "id": "657051",
+   "n": "Nicholas Torres",
+   "num": "10"
+  },
+  {
+   "id": "835166",
+   "n": "Valentin Hernández",
+   "num": "54"
+  },
+  {
+   "id": "660436",
+   "n": "Yadir Drake",
+   "num": "33"
+  }
+ ],
+ "MEX": [
+  {
+   "id": "571736",
+   "n": "Brooks Hall",
+   "num": "19"
+  },
+  {
+   "id": "616623",
+   "n": "Edwin Fierro",
+   "num": "58"
+  },
+  {
+   "id": "678713",
+   "n": "Efrain Contreras",
+   "num": "57"
+  },
+  {
+   "id": "677916",
+   "n": "Gerardo Gutierrez",
+   "num": "48"
+  },
+  {
+   "id": "622103",
+   "n": "Gerardo Reyes",
+   "num": "51"
+  },
+  {
+   "id": "528748",
+   "n": "Humberto Castellanos",
+   "num": "9"
+  },
+  {
+   "id": "650496",
+   "n": "J.C. Mejía",
+   "num": "54"
+  },
+  {
+   "id": "670940",
+   "n": "Juan Pablo Lopez",
+   "num": "93"
+  },
+  {
+   "id": "688896",
+   "n": "Justin Courtney",
+   "num": "13"
+  },
+  {
+   "id": "678296",
+   "n": "Luis Angel Rodriguez",
+   "num": "56"
+  },
+  {
+   "id": "663989",
+   "n": "Nick Vespi",
+   "num": "53"
+  },
+  {
+   "id": "808543",
+   "n": "Obed Balderas",
+   "num": "71"
+  },
+  {
+   "id": "620982",
+   "n": "Ricardo Pinto",
+   "num": "77"
+  },
+  {
+   "id": "823701",
+   "n": "Tomohiro Anraku",
+   "num": "20"
+  },
+  {
+   "id": "545333",
+   "n": "Trevor Bauer",
+   "num": "96"
+  },
+  {
+   "id": "656024",
+   "n": "Carlos Pérez",
+   "num": "36"
+  },
+  {
+   "id": "642336",
+   "n": "Francisco Mejía",
+   "num": "18"
+  },
+  {
+   "id": "468368",
+   "n": "Gabriel Gutierrez",
+   "num": "70"
+  },
+  {
+   "id": "661148",
+   "n": "Carlos Sepulveda",
+   "num": "8"
+  },
+  {
+   "id": "620439",
+   "n": "Franklin Barreto",
+   "num": "27"
+  },
+  {
+   "id": "572138",
+   "n": "Jon Singleton",
+   "num": "24"
+  },
+  {
+   "id": "592530",
+   "n": "José Marmolejos",
+   "num": "46"
+  },
+  {
+   "id": "585251",
+   "n": "Juan Carlos Gamboa",
+   "num": "47"
+  },
+  {
+   "id": "605011",
+   "n": "Moises Gutierrez",
+   "num": "61"
+  },
+  {
+   "id": "547004",
+   "n": "Rio Ruiz",
+   "num": "6"
+  },
+  {
+   "id": "672438",
+   "n": "Roberto Valenzuela",
+   "num": "38"
+  },
+  {
+   "id": "429664",
+   "n": "Robinson Canó",
+   "num": "22"
+  },
+  {
+   "id": "676140",
+   "n": "Julian Ornelas",
+   "num": "31"
+  },
+  {
+   "id": "642451",
+   "n": "Luis Liberato",
+   "num": "0"
+  },
+  {
+   "id": "570717",
+   "n": "Ramón Flores",
+   "num": "23"
+  }
+ ],
+ "MTY": [
+  {
+   "id": "840518",
+   "n": "Alejandro Hernandez",
+   "num": "46"
+  },
+  {
+   "id": "824049",
+   "n": "Alonso Becerra",
+   "num": "66"
+  },
+  {
+   "id": "595939",
+   "n": "Chris Ellis",
+   "num": "75"
+  },
+  {
+   "id": "690909",
+   "n": "Daniel Cruz",
+   "num": "80"
+  },
+  {
+   "id": "596043",
+   "n": "Daniel Mengden",
+   "num": "73"
+  },
+  {
+   "id": "663977",
+   "n": "Jake Higginbotham",
+   "num": "12"
+  },
+  {
+   "id": "695244",
+   "n": "Jared Wetherbee",
+   "num": "15"
+  },
+  {
+   "id": "514919",
+   "n": "Jesus Pirela",
+   "num": "41"
+  },
+  {
+   "id": "805678",
+   "n": "Joe Riley",
+   "num": "99"
+  },
+  {
+   "id": "670328",
+   "n": "Juan Gámez",
+   "num": "43"
+  },
+  {
+   "id": "658551",
+   "n": "Junior Fernández",
+   "num": "97"
+  },
+  {
+   "id": "544365",
+   "n": "Manny Banuelos",
+   "num": "92"
+  },
+  {
+   "id": "612434",
+   "n": "Miguel Castro",
+   "num": "10"
+  },
+  {
+   "id": "661383",
+   "n": "Oliver Ortega",
+   "num": "44"
+  },
+  {
+   "id": "593144",
+   "n": "Richard Rodríguez",
+   "num": "48"
+  },
+  {
+   "id": "682551",
+   "n": "Ronaldo Alesandro",
+   "num": "54"
+  },
+  {
+   "id": "666728",
+   "n": "Carlos Soto",
+   "num": "8"
+  },
+  {
+   "id": "553882",
+   "n": "Omar Narváez",
+   "num": "38"
+  },
+  {
+   "id": "665648",
+   "n": "Ricardo Genovés",
+   "num": "39"
+  },
+  {
+   "id": "516631",
+   "n": "Gustavo Nunez",
+   "num": "4"
+  },
+  {
+   "id": "665745",
+   "n": "Javier Salazar",
+   "num": "2"
+  },
+  {
+   "id": "840226",
+   "n": "Johan Lopez",
+   "num": "3"
+  },
+  {
+   "id": "623507",
+   "n": "Josh Lester",
+   "num": "58"
+  },
+  {
+   "id": "676021",
+   "n": "Luis Santos",
+   "num": "62"
+  },
+  {
+   "id": "596748",
+   "n": "Maikel Franco",
+   "num": "65"
+  },
+  {
+   "id": "455369",
+   "n": "Ramiro Pena",
+   "num": "19"
+  },
+  {
+   "id": "628013",
+   "n": "Victor Mendoza",
+   "num": "25"
+  },
+  {
+   "id": "660634",
+   "n": "Yonny Hernández",
+   "num": "29"
+  },
+  {
+   "id": "623912",
+   "n": "Harold Ramírez",
+   "num": "45"
+  },
+  {
+   "id": "832571",
+   "n": "Hector Jacquez",
+   "num": "79"
+  },
+  {
+   "id": "606580",
+   "n": "Jose Cardona",
+   "num": "33"
+  },
+  {
+   "id": "593647",
+   "n": "Sócrates Brito",
+   "num": "30"
+  }
+ ],
+ "JAL": [
+  {
+   "id": "643494",
+   "n": "A.J. Puckett",
+   "num": "16"
+  },
+  {
+   "id": "680970",
+   "n": "Andrew Pérez",
+   "num": "29"
+  },
+  {
+   "id": "685461",
+   "n": "Cesar Gomez",
+   "num": "23"
+  },
+  {
+   "id": "666669",
+   "n": "Elkin Alcala",
+   "num": "31"
+  },
+  {
+   "id": "627218",
+   "n": "Emerson Martinez",
+   "num": "37"
+  },
+  {
+   "id": "802389",
+   "n": "Isaias Felix",
+   "num": "71"
+  },
+  {
+   "id": "501697",
+   "n": "Jhan Mariñez",
+   "num": "49"
+  },
+  {
+   "id": "830457",
+   "n": "Jose Montijo",
+   "num": "77"
+  },
+  {
+   "id": "518435",
+   "n": "Manny Barreda",
+   "num": "50"
+  },
+  {
+   "id": "664082",
+   "n": "Michael Boyle",
+   "num": "36"
+  },
+  {
+   "id": "620396",
+   "n": "Miguel Aguilar",
+   "num": "60"
+  },
+  {
+   "id": "594056",
+   "n": "Reymin Guduan",
+   "num": "89"
+  },
+  {
+   "id": "653252",
+   "n": "Sasagi Sanchez",
+   "num": "79"
+  },
+  {
+   "id": "665093",
+   "n": "Zac Grotz",
+   "num": "93"
+  },
+  {
+   "id": "685771",
+   "n": "Alfredo Hurtado",
+   "num": "8"
+  },
+  {
+   "id": "622270",
+   "n": "Alex D. Mejia",
+   "num": "7"
+  },
+  {
+   "id": "665120",
+   "n": "Jared Walsh",
+   "num": "25"
+  },
+  {
+   "id": "658069",
+   "n": "Joshua Fuentes",
+   "num": "19"
+  },
+  {
+   "id": "811419",
+   "n": "Luis Carlos Martinez",
+   "num": "73"
+  },
+  {
+   "id": "680771",
+   "n": "Mateo Gil",
+   "num": "3"
+  },
+  {
+   "id": "681933",
+   "n": "Michael Wielansky",
+   "num": "26"
+  },
+  {
+   "id": "641432",
+   "n": "Willie Calhoun",
+   "num": "5"
+  },
+  {
+   "id": "832568",
+   "n": "Alejandro Quezada",
+   "num": "68"
+  },
+  {
+   "id": "642707",
+   "n": "Allen Córdoba",
+   "num": "13"
+  },
+  {
+   "id": "596105",
+   "n": "Dwight Smith Jr.",
+   "num": "15"
+  },
+  {
+   "id": "678362",
+   "n": "Gilberto Jimenez",
+   "num": "80"
+  },
+  {
+   "id": "641561",
+   "n": "Johneshwy Fargas",
+   "num": "48"
+  },
+  {
+   "id": "591572",
+   "n": "Jose Aguilar",
+   "num": "87"
+  },
+  {
+   "id": "664247",
+   "n": "Kyle Garlick",
+   "num": "41"
+  }
+ ],
+ "MVA": [
+  {
+   "id": "840328",
+   "n": "Amilcar Carreon",
+   "num": "35"
+  },
+  {
+   "id": "665734",
+   "n": "Angel Felipe",
+   "num": "53"
+  },
+  {
+   "id": "605155",
+   "n": "Colten Brewer",
+   "num": "57"
+  },
+  {
+   "id": "639238",
+   "n": "Edgar Arredondo",
+   "num": "17"
+  },
+  {
+   "id": "679215",
+   "n": "Estalin Ortiz",
+   "num": "51"
+  },
+  {
+   "id": "686657",
+   "n": "Ian Churchill",
+   "num": "59"
+  },
+  {
+   "id": "678371",
+   "n": "Ivan Armstrong",
+   "num": "77"
+  },
+  {
+   "id": "680725",
+   "n": "Jackson Goddard",
+   "num": "32"
+  },
+  {
+   "id": "701151",
+   "n": "Jake McSteen",
+   "num": "26"
+  },
+  {
+   "id": "803167",
+   "n": "Jonathan Lopez",
+   "num": "93"
+  },
+  {
+   "id": "681659",
+   "n": "Jorge Rodriguez",
+   "num": "69"
+  },
+  {
+   "id": "664590",
+   "n": "Jorge Tavarez",
+   "num": "45"
+  },
+  {
+   "id": "832573",
+   "n": "Oscar Soria",
+   "num": "75"
+  },
+  {
+   "id": "663894",
+   "n": "Ryley Gilliam",
+   "num": "44"
+  },
+  {
+   "id": "658140",
+   "n": "Wilmer Rios",
+   "num": "20"
+  },
+  {
+   "id": "510548",
+   "n": "Jose Heberto Felix",
+   "num": "92"
+  },
+  {
+   "id": "840200",
+   "n": "Oscar Jimenez",
+   "num": "71"
+  },
+  {
+   "id": "682005",
+   "n": "Rusber Estrada",
+   "num": "29"
+  },
+  {
+   "id": "832211",
+   "n": "Abiam Cruz",
+   "num": "19"
+  },
+  {
+   "id": "676701",
+   "n": "Alan Trejo",
+   "num": "13"
+  },
+  {
+   "id": "800096",
+   "n": "Aldo Nunez",
+   "num": "55"
+  },
+  {
+   "id": "650957",
+   "n": "Andretty Cordero",
+   "num": "22"
+  },
+  {
+   "id": "811618",
+   "n": "Elvin Carrillo",
+   "num": "12"
+  },
+  {
+   "id": "600898",
+   "n": "Jecksson Flores",
+   "num": "66"
+  },
+  {
+   "id": "680643",
+   "n": "Juan Mora",
+   "num": "70"
+  },
+  {
+   "id": "650346",
+   "n": "Ramon Hernandez",
+   "num": "41"
+  },
+  {
+   "id": "616613",
+   "n": "Rodolfo Amador",
+   "num": "48"
+  },
+  {
+   "id": "816260",
+   "n": "Bryan Corral",
+   "num": "95"
+  },
+  {
+   "id": "511428",
+   "n": "Leo Heras",
+   "num": "3"
+  },
+  {
+   "id": "642423",
+   "n": "Magneuris Sierra",
+   "num": "82"
+  }
+ ],
+ "TIJ": [
+  {
+   "id": "640470",
+   "n": "Adbert Alzolay",
+   "num": "73"
+  },
+  {
+   "id": "658431",
+   "n": "Adonis Medina",
+   "num": "18"
+  },
+  {
+   "id": "621399",
+   "n": "Brady Feigl",
+   "num": "23"
+  },
+  {
+   "id": "676969",
+   "n": "Brett de Geus",
+   "num": "63"
+  },
+  {
+   "id": "547862",
+   "n": "David Reyes",
+   "num": "40"
+  },
+  {
+   "id": "544836",
+   "n": "Enny Romero",
+   "num": "16"
+  },
+  {
+   "id": "677568",
+   "n": "Florencio Serrano",
+   "num": "51"
+  },
+  {
+   "id": "608167",
+   "n": "Jonathan Aro",
+   "num": "49"
+  },
+  {
+   "id": "656839",
+   "n": "Jorge Perez",
+   "num": "35"
+  },
+  {
+   "id": "663535",
+   "n": "Juan Hillman",
+   "num": "11"
+  },
+  {
+   "id": "700587",
+   "n": "Luis Marquez",
+   "num": "29"
+  },
+  {
+   "id": "616405",
+   "n": "Mario Meza",
+   "num": "50"
+  },
+  {
+   "id": "622766",
+   "n": "Miguel Díaz",
+   "num": "45"
+  },
+  {
+   "id": "659418",
+   "n": "Noah Skirrow",
+   "num": "32"
+  },
+  {
+   "id": "455378",
+   "n": "Ali Solis",
+   "num": "4"
+  },
+  {
+   "id": "824003",
+   "n": "Luis Amador",
+   "num": "60"
+  },
+  {
+   "id": "571531",
+   "n": "Sergio Burruel",
+   "num": "12"
+  },
+  {
+   "id": "542513",
+   "n": "Tomás Telis",
+   "num": "20"
+  },
+  {
+   "id": "842553",
+   "n": "Abraham Favela",
+   "num": "58"
+  },
+  {
+   "id": "541650",
+   "n": "Hernán Pérez",
+   "num": "14"
+  },
+  {
+   "id": "665455",
+   "n": "Isaac Rodriguez",
+   "num": "74"
+  },
+  {
+   "id": "608686",
+   "n": "Jack Mayfield",
+   "num": "25"
+  },
+  {
+   "id": "666695",
+   "n": "Jonathan Guzmán",
+   "num": "7"
+  },
+  {
+   "id": "457759",
+   "n": "Justin Turner",
+   "num": "10"
+  },
+  {
+   "id": "595943",
+   "n": "Phillip Evans",
+   "num": "26"
+  },
+  {
+   "id": "527038",
+   "n": "Wilmer Flores",
+   "num": "41"
+  },
+  {
+   "id": "616404",
+   "n": "Edson Garcia",
+   "num": "99"
+  },
+  {
+   "id": "614173",
+   "n": "Franchy Cordero",
+   "num": "38"
+  },
+  {
+   "id": "546366",
+   "n": "Francisco Lugo",
+   "num": "43"
+  },
+  {
+   "id": "665482",
+   "n": "Gilberto Celestino",
+   "num": "2"
+  },
+  {
+   "id": "516809",
+   "n": "Junior Lake",
+   "num": "27"
+  }
+ ],
+ "DL": [
+  {
+   "id": "672666",
+   "n": "Adolfo Ramirez",
+   "num": "6"
+  },
+  {
+   "id": "641506",
+   "n": "Adrian De Horta",
+   "num": "18"
+  },
+  {
+   "id": "542266",
+   "n": "Carlos Contreras",
+   "num": "12"
+  },
+  {
+   "id": "677915",
+   "n": "Dario Gardea",
+   "num": "50"
+  },
+  {
+   "id": "800545",
+   "n": "Diego Hernandez",
+   "num": "94"
+  },
+  {
+   "id": "669283",
+   "n": "Drew Parrish",
+   "num": "82"
+  },
+  {
+   "id": "692601",
+   "n": "Erick Rodriguez",
+   "num": "49"
+  },
+  {
+   "id": "642584",
+   "n": "Franklyn Kilome",
+   "num": "53"
+  },
+  {
+   "id": "669431",
+   "n": "Gil Luna",
+   "num": "39"
+  },
+  {
+   "id": "805248",
+   "n": "Jonathan Haab",
+   "num": "25"
+  },
+  {
+   "id": "801461",
+   "n": "Leam Mendez",
+   "num": "13"
+  },
+  {
+   "id": "676546",
+   "n": "Michael Gomez",
+   "num": "5"
+  },
+  {
+   "id": "802591",
+   "n": "Nate Antone",
+   "num": "71"
+  },
+  {
+   "id": "701013",
+   "n": "Ricardo Chapa",
+   "num": "30"
+  },
+  {
+   "id": "592865",
+   "n": "Taylor Williams",
+   "num": "54"
+  },
+  {
+   "id": "663959",
+   "n": "Tyler Ivey",
+   "num": "45"
+  },
+  {
+   "id": "642299",
+   "n": "Alejandro Flores",
+   "num": "7"
+  },
+  {
+   "id": "824051",
+   "n": "Eduardo Luna",
+   "num": "77"
+  },
+  {
+   "id": "510612",
+   "n": "Francisco Cordoba",
+   "num": "44"
+  },
+  {
+   "id": "674706",
+   "n": "Alan Lopez",
+   "num": "65"
+  },
+  {
+   "id": "542419",
+   "n": "Ali Castillo",
+   "num": "22"
+  },
+  {
+   "id": "660620",
+   "n": "Jonathan Araúz",
+   "num": "24"
+  },
+  {
+   "id": "679563",
+   "n": "José Rodríguez",
+   "num": "3"
+  },
+  {
+   "id": "665782",
+   "n": "Luis De Los Santos",
+   "num": "23"
+  },
+  {
+   "id": "825580",
+   "n": "Marcos Valenzuela",
+   "num": "86"
+  },
+  {
+   "id": "657598",
+   "n": "Cade Gotta",
+   "num": "99"
+  },
+  {
+   "id": "694450",
+   "n": "Miles Simington",
+   "num": "75"
+  },
+  {
+   "id": "666922",
+   "n": "Ryan Aguilar",
+   "num": "11"
+  },
+  {
+   "id": "673461",
+   "n": "Yoelqui Céspedes",
+   "num": "37"
+  },
+  {
+   "id": "501660",
+   "n": "Zoilo Almonte",
+   "num": "81"
+  },
+  {
+   "id": "623912",
+   "n": "Harold Ramírez",
+   "num": ""
+  }
+ ],
+ "AGS": [
+  {
+   "id": "622426",
+   "n": "Adrian Almeida",
+   "num": "19"
+  },
+  {
+   "id": "676515",
+   "n": "Cam Robinson",
+   "num": "50"
+  },
+  {
+   "id": "681797",
+   "n": "Christian Cosby",
+   "num": "79"
+  },
+  {
+   "id": "827710",
+   "n": "Greg Duncan",
+   "num": "35"
+  },
+  {
+   "id": "656083",
+   "n": "Harol González",
+   "num": "17"
+  },
+  {
+   "id": "685730",
+   "n": "Isaac Briones",
+   "num": "64"
+  },
+  {
+   "id": "694787",
+   "n": "Jimmy Burnette",
+   "num": "24"
+  },
+  {
+   "id": "500279",
+   "n": "Jonathan Vargas",
+   "num": "37"
+  },
+  {
+   "id": "675195",
+   "n": "Juan Mercedes",
+   "num": "85"
+  },
+  {
+   "id": "672376",
+   "n": "Luis Pacheco",
+   "num": "75"
+  },
+  {
+   "id": "666371",
+   "n": "Nick Trogrlic-Iverson",
+   "num": "29"
+  },
+  {
+   "id": "815773",
+   "n": "Oscar Cuello",
+   "num": "84"
+  },
+  {
+   "id": "642601",
+   "n": "Oscar De La Cruz",
+   "num": "49"
+  },
+  {
+   "id": "701063",
+   "n": "Pablo Tellez",
+   "num": "58"
+  },
+  {
+   "id": "815760",
+   "n": "Porfirio Guerrero",
+   "num": "81"
+  },
+  {
+   "id": "642574",
+   "n": "Ronald Medrano",
+   "num": "36"
+  },
+  {
+   "id": "689577",
+   "n": "Aaron Antonini",
+   "num": "5"
+  },
+  {
+   "id": "622580",
+   "n": "Angel Reyes",
+   "num": "30"
+  },
+  {
+   "id": "641104",
+   "n": "Carlos Mendivil",
+   "num": "1"
+  },
+  {
+   "id": "630034",
+   "n": "David Rodríguez",
+   "num": "79"
+  },
+  {
+   "id": "682655",
+   "n": "Fernando Villalobos",
+   "num": "3"
+  },
+  {
+   "id": "699136",
+   "n": "Heber Villalobos",
+   "num": "73"
+  },
+  {
+   "id": "803376",
+   "n": "Angel Camacho",
+   "num": "15"
+  },
+  {
+   "id": "652669",
+   "n": "Angel Erro",
+   "num": "4"
+  },
+  {
+   "id": "527045",
+   "n": "Gabriel Noriega",
+   "num": "16"
+  },
+  {
+   "id": "655997",
+   "n": "Jomar Reyes",
+   "num": "2"
+  },
+  {
+   "id": "694942",
+   "n": "Matt McDermott",
+   "num": "14"
+  },
+  {
+   "id": "676946",
+   "n": "Matthew Batten",
+   "num": "6"
+  },
+  {
+   "id": "653248",
+   "n": "Amilcar Gomez",
+   "num": "27"
+  },
+  {
+   "id": "554031",
+   "n": "Jose Manuel Orozco",
+   "num": "20"
+  },
+  {
+   "id": "692979",
+   "n": "Maikel Serrano",
+   "num": "32"
+  },
+  {
+   "id": "547375",
+   "n": "Sergio Perez",
+   "num": "47"
+  },
+  {
+   "id": "602922",
+   "n": "José Rondon",
+   "num": ""
+  }
+ ],
+ "SAL": [
+  {
+   "id": "592222",
+   "n": "Alex Claudio",
+   "num": "57"
+  },
+  {
+   "id": "703716",
+   "n": "Anibal Cervantes",
+   "num": "75"
+  },
+  {
+   "id": "684483",
+   "n": "Daniel Juarez",
+   "num": "97"
+  },
+  {
+   "id": "500610",
+   "n": "Deolis Guerra",
+   "num": "59"
+  },
+  {
+   "id": "657272",
+   "n": "Erich Uelmen",
+   "num": "41"
+  },
+  {
+   "id": "656257",
+   "n": "Jeff Brigham",
+   "num": "40"
+  },
+  {
+   "id": "672911",
+   "n": "Jesus Cruz",
+   "num": "49"
+  },
+  {
+   "id": "605347",
+   "n": "Jorge López",
+   "num": "32"
+  },
+  {
+   "id": "666818",
+   "n": "Luis Frías",
+   "num": "65"
+  },
+  {
+   "id": "674478",
+   "n": "Luis Payan",
+   "num": "94"
+  },
+  {
+   "id": "676769",
+   "n": "Matt Givin",
+   "num": "35"
+  },
+  {
+   "id": "676019",
+   "n": "Oscar Rojas",
+   "num": "11"
+  },
+  {
+   "id": "829409",
+   "n": "Sergio Garcia-Repper",
+   "num": "83"
+  },
+  {
+   "id": "521655",
+   "n": "Wilmer Font",
+   "num": "63"
+  },
+  {
+   "id": "681817",
+   "n": "Zach Mort",
+   "num": "72"
+  },
+  {
+   "id": "664848",
+   "n": "Donny Sands",
+   "num": "2"
+  },
+  {
+   "id": "811620",
+   "n": "Jorge Morales",
+   "num": "81"
+  },
+  {
+   "id": "660840",
+   "n": "Jose Lizarraga",
+   "num": "38"
+  },
+  {
+   "id": "658652",
+   "n": "Oscar Campos",
+   "num": "36"
+  },
+  {
+   "id": "661311",
+   "n": "Brandon Villarreal",
+   "num": "92"
+  },
+  {
+   "id": "570799",
+   "n": "Christian Villanueva",
+   "num": "22"
+  },
+  {
+   "id": "692016",
+   "n": "Cristian Pacheco",
+   "num": "66"
+  },
+  {
+   "id": "656896",
+   "n": "Emmanuel Rivera",
+   "num": "10"
+  },
+  {
+   "id": "641645",
+   "n": "Luis Guillorme",
+   "num": "13"
+  },
+  {
+   "id": "543875",
+   "n": "Niko Vasquez",
+   "num": "15"
+  },
+  {
+   "id": "540204",
+   "n": "Ramon Rios",
+   "num": "4"
+  },
+  {
+   "id": "642731",
+   "n": "Thairo Estrada",
+   "num": "29"
+  },
+  {
+   "id": "679589",
+   "n": "Fernando Villegas",
+   "num": "8"
+  },
+  {
+   "id": "679881",
+   "n": "J.P. Martínez",
+   "num": "51"
+  },
+  {
+   "id": "842557",
+   "n": "Leonardo Delgado",
+   "num": "37"
+  },
+  {
+   "id": "693049",
+   "n": "Oscar Colás",
+   "num": "24"
+  },
+  {
+   "id": "701817",
+   "n": "River Town",
+   "num": "48"
+  },
+  {
+   "id": "680118",
+   "n": "Dairon Blanco",
+   "num": ""
+  }
+ ],
+ "CHI": [
+  {
+   "id": "661309",
+   "n": "Adrián Martinez",
+   "num": "70"
+  },
+  {
+   "id": "686734",
+   "n": "Arturo Roque",
+   "num": "22"
+  },
+  {
+   "id": "592761",
+   "n": "Caleb Smith",
+   "num": "23"
+  },
+  {
+   "id": "491624",
+   "n": "César Valdez",
+   "num": "51"
+  },
+  {
+   "id": "675880",
+   "n": "Daniel De La Fuente",
+   "num": "63"
+  },
+  {
+   "id": "687578",
+   "n": "David Leal",
+   "num": "30"
+  },
+  {
+   "id": "540988",
+   "n": "Demetrio Gutierrez",
+   "num": "33"
+  },
+  {
+   "id": "605446",
+   "n": "Dereck Rodríguez",
+   "num": "57"
+  },
+  {
+   "id": "679346",
+   "n": "Edgar Navarro",
+   "num": "40"
+  },
+  {
+   "id": "673140",
+   "n": "Elian Leyva",
+   "num": "53"
+  },
+  {
+   "id": "840579",
+   "n": "Josue Gomez",
+   "num": "59"
+  },
+  {
+   "id": "690769",
+   "n": "Landen Bourassa",
+   "num": "97"
+  },
+  {
+   "id": "572177",
+   "n": "Nick Struck",
+   "num": "55"
+  },
+  {
+   "id": "621248",
+   "n": "Ralph Garza Jr.",
+   "num": "61"
+  },
+  {
+   "id": "502515",
+   "n": "Raul Barron",
+   "num": "54"
+  },
+  {
+   "id": "667638",
+   "n": "Samuel Alvarado",
+   "num": "50"
+  },
+  {
+   "id": "573064",
+   "n": "Vidal Nuño",
+   "num": "6"
+  },
+  {
+   "id": "843882",
+   "n": "Cristian Almanza",
+   "num": "99"
+  },
+  {
+   "id": "672953",
+   "n": "Gilberto Vizcarra",
+   "num": "73"
+  },
+  {
+   "id": "678411",
+   "n": "Gustavo Ruiz",
+   "num": "60"
+  },
+  {
+   "id": "822908",
+   "n": "Aaron Lugo",
+   "num": "1"
+  },
+  {
+   "id": "686531",
+   "n": "Andre Lipcius",
+   "num": "25"
+  },
+  {
+   "id": "592743",
+   "n": "Andrelton Simmons",
+   "num": "19"
+  },
+  {
+   "id": "682900",
+   "n": "Brainer Bonaci",
+   "num": "14"
+  },
+  {
+   "id": "608608",
+   "n": "Carlos Munoz",
+   "num": "29"
+  },
+  {
+   "id": "663796",
+   "n": "Coco Montes",
+   "num": "24"
+  },
+  {
+   "id": "680815",
+   "n": "Damon Dues",
+   "num": "11"
+  },
+  {
+   "id": "811361",
+   "n": "Joel Flores",
+   "num": "91"
+  },
+  {
+   "id": "660766",
+   "n": "Juan Yepez",
+   "num": "17"
+  },
+  {
+   "id": "844072",
+   "n": "Dairon Miranda",
+   "num": "48"
+  },
+  {
+   "id": "681927",
+   "n": "Jacob Rhinesmith",
+   "num": "96"
+  },
+  {
+   "id": "679007",
+   "n": "Rafael Franco",
+   "num": "4"
+  },
+  {
+   "id": "676628",
+   "n": "Mark Contreras",
+   "num": ""
+  }
+ ],
+ "DGO": [
+  {
+   "id": "663723",
+   "n": "Derek West",
+   "num": "23"
+  },
+  {
+   "id": "656970",
+   "n": "Devin Smeltzer",
+   "num": "76"
+  },
+  {
+   "id": "667918",
+   "n": "Erick Casillas",
+   "num": "100"
+  },
+  {
+   "id": "672487",
+   "n": "Helcris Olivárez",
+   "num": "3"
+  },
+  {
+   "id": "644425",
+   "n": "Jake Sanchez",
+   "num": "47"
+  },
+  {
+   "id": "663782",
+   "n": "Joe Corbett",
+   "num": "51"
+  },
+  {
+   "id": "683517",
+   "n": "Jorge Garcia",
+   "num": "15"
+  },
+  {
+   "id": "703006",
+   "n": "Jorge Sauceda",
+   "num": "59"
+  },
+  {
+   "id": "623985",
+   "n": "Manuel Chavez",
+   "num": "43"
+  },
+  {
+   "id": "691959",
+   "n": "Nestor Anguamea",
+   "num": "87"
+  },
+  {
+   "id": "628333",
+   "n": "Odrisamer Despaigne",
+   "num": "40"
+  },
+  {
+   "id": "670081",
+   "n": "Scott Engler",
+   "num": "37"
+  },
+  {
+   "id": "605513",
+   "n": "Spencer Turnbull",
+   "num": "31"
+  },
+  {
+   "id": "656647",
+   "n": "Taylor Lehman",
+   "num": "89"
+  },
+  {
+   "id": "692473",
+   "n": "Christopher Escarrega",
+   "num": "61"
+  },
+  {
+   "id": "624645",
+   "n": "Julian Leon",
+   "num": "44"
+  },
+  {
+   "id": "546994",
+   "n": "C.J. Hinojosa",
+   "num": "14"
+  },
+  {
+   "id": "607733",
+   "n": "Drew Stankiewicz",
+   "num": "90"
+  },
+  {
+   "id": "542340",
+   "n": "Jonathan Villar",
+   "num": "2"
+  },
+  {
+   "id": "518402",
+   "n": "Jose Alvarez",
+   "num": "91"
+  },
+  {
+   "id": "453575",
+   "n": "Jose Guadalupe Chavez",
+   "num": "9"
+  },
+  {
+   "id": "600951",
+   "n": "Leobaldo Piña",
+   "num": "53"
+  },
+  {
+   "id": "471906",
+   "n": "Reynaldo Rodriguez",
+   "num": "17"
+  },
+  {
+   "id": "802888",
+   "n": "Victor Marquez",
+   "num": "16"
+  },
+  {
+   "id": "593590",
+   "n": "Webster Rivas",
+   "num": "27"
+  },
+  {
+   "id": "670582",
+   "n": "Yariel Gonzalez",
+   "num": "5"
+  },
+  {
+   "id": "844420",
+   "n": "Angel Orozco",
+   "num": "25"
+  },
+  {
+   "id": "692270",
+   "n": "Antonio Castaneda",
+   "num": "22"
+  },
+  {
+   "id": "669288",
+   "n": "Daniel Johnson",
+   "num": "7"
+  },
+  {
+   "id": "664314",
+   "n": "Estevan Florial",
+   "num": "10"
+  },
+  {
+   "id": "614182",
+   "n": "Jose Carlos Urena",
+   "num": "72"
+  },
+  {
+   "id": "609274",
+   "n": "Elier Hernandez",
+   "num": ""
+  }
+ ],
+ "YUC": [
+  {
+   "id": "844407",
+   "n": "Aaron Ramirez",
+   "num": ""
+  },
+  {
+   "id": "681753",
+   "n": "Adrian Hernandez",
+   "num": "39"
+  },
+  {
+   "id": "665105",
+   "n": "Cameron Gann",
+   "num": "92"
+  },
+  {
+   "id": "619854",
+   "n": "Carlos Bustamante",
+   "num": "74"
+  },
+  {
+   "id": "692068",
+   "n": "Erubiel Armenta",
+   "num": "75"
+  },
+  {
+   "id": "660756",
+   "n": "Eury Ramos",
+   "num": "50"
+  },
+  {
+   "id": "662964",
+   "n": "Francisco Haro",
+   "num": "13"
+  },
+  {
+   "id": "642590",
+   "n": "Francisco Rios",
+   "num": "58"
+  },
+  {
+   "id": "802744",
+   "n": "Irving Vazquez",
+   "num": "99"
+  },
+  {
+   "id": "665167",
+   "n": "Jonah Dipoto",
+   "num": "28"
+  },
+  {
+   "id": "585132",
+   "n": "Raul Carrillo",
+   "num": "24"
+  },
+  {
+   "id": "600965",
+   "n": "Ricardo Rodríguez",
+   "num": "68"
+  },
+  {
+   "id": "622464",
+   "n": "Wendell Floranus",
+   "num": "88"
+  },
+  {
+   "id": "594582",
+   "n": "Yoanner Negrin",
+   "num": "25"
+  },
+  {
+   "id": "823357",
+   "n": "Andres Garza",
+   "num": "20"
+  },
+  {
+   "id": "620453",
+   "n": "Deivy Grullón",
+   "num": "51"
+  },
+  {
+   "id": "691543",
+   "n": "Fabian Urbina",
+   "num": "78"
+  },
+  {
+   "id": "660842",
+   "n": "Juan Uriarte",
+   "num": "70"
+  },
+  {
+   "id": "518530",
+   "n": "Xorge Carrillo",
+   "num": "14"
+  },
+  {
+   "id": "608365",
+   "n": "Addison Russell",
+   "num": "27"
+  },
+  {
+   "id": "837174",
+   "n": "Ichiro Rodriguez",
+   "num": "79"
+  },
+  {
+   "id": "668616",
+   "n": "Marco Jaime",
+   "num": "7"
+  },
+  {
+   "id": "678706",
+   "n": "Reivaj Garcia",
+   "num": "61"
+  },
+  {
+   "id": "541600",
+   "n": "Wilfredo Tovar",
+   "num": "52"
+  },
+  {
+   "id": "591971",
+   "n": "Breyvic Valera",
+   "num": "22"
+  },
+  {
+   "id": "656495",
+   "n": "Dalton Guthrie",
+   "num": "5"
+  },
+  {
+   "id": "596107",
+   "n": "Eric Filia",
+   "num": "40"
+  },
+  {
+   "id": "668165",
+   "n": "Jose Gaitan",
+   "num": "44"
+  },
+  {
+   "id": "664332",
+   "n": "Moisés Gómez",
+   "num": "35"
+  },
+  {
+   "id": "701324",
+   "n": "Oliver Carrillo",
+   "num": "89"
+  },
+  {
+   "id": "592656",
+   "n": "Henry Ramos",
+   "num": ""
+  }
+ ],
+ "PUE": [
+  {
+   "id": "665733",
+   "n": "Antonio Santos",
+   "num": "46"
+  },
+  {
+   "id": "806317",
+   "n": "Axel Sauceda",
+   "num": "47"
+  },
+  {
+   "id": "664475",
+   "n": "Edgar Torres",
+   "num": "57"
+  },
+  {
+   "id": "692983",
+   "n": "Emailin Montilla",
+   "num": "35"
+  },
+  {
+   "id": "642496",
+   "n": "Emilio Vargas",
+   "num": "49"
+  },
+  {
+   "id": "692940",
+   "n": "Erick Preciado",
+   "num": "68"
+  },
+  {
+   "id": "683138",
+   "n": "Fernando Lozano",
+   "num": "38"
+  },
+  {
+   "id": "684937",
+   "n": "Hunter McMahon",
+   "num": "26"
+  },
+  {
+   "id": "532893",
+   "n": "Ivan Salas",
+   "num": "76"
+  },
+  {
+   "id": "672866",
+   "n": "Jose E. Martinez",
+   "num": "56"
+  },
+  {
+   "id": "620978",
+   "n": "Liarvis Breto",
+   "num": "32"
+  },
+  {
+   "id": "677743",
+   "n": "Mark Simon",
+   "num": "6"
+  },
+  {
+   "id": "547921",
+   "n": "Tiago Da Silva",
+   "num": "72"
+  },
+  {
+   "id": "681473",
+   "n": "Tyler McKay",
+   "num": "22"
+  },
+  {
+   "id": "661269",
+   "n": "Vladimir Gutierrez",
+   "num": "53"
+  },
+  {
+   "id": "542467",
+   "n": "Yoimer Camacho",
+   "num": "74"
+  },
+  {
+   "id": "680023",
+   "n": "Daniel Mercado",
+   "num": "45"
+  },
+  {
+   "id": "675202",
+   "n": "Juan Kirk",
+   "num": "15"
+  },
+  {
+   "id": "631222",
+   "n": "Michael De La Cruz",
+   "num": "55"
+  },
+  {
+   "id": "664021",
+   "n": "Ciro Norzagaray",
+   "num": "7"
+  },
+  {
+   "id": "542436",
+   "n": "Cristhian Adames",
+   "num": "13"
+  },
+  {
+   "id": "602922",
+   "n": "José Rondon",
+   "num": "60"
+  },
+  {
+   "id": "672906",
+   "n": "Lazaro Alonso",
+   "num": "88"
+  },
+  {
+   "id": "620449",
+   "n": "Luis Castro",
+   "num": "18"
+  },
+  {
+   "id": "634739",
+   "n": "Miguel Guzman",
+   "num": "43"
+  },
+  {
+   "id": "653001",
+   "n": "Samar Leyva",
+   "num": "12"
+  },
+  {
+   "id": "642727",
+   "n": "Sergio Alcántara",
+   "num": "2"
+  },
+  {
+   "id": "592656",
+   "n": "Henry Ramos",
+   "num": "19"
+  },
+  {
+   "id": "607439",
+   "n": "Herlis Rodriguez",
+   "num": "17"
+  },
+  {
+   "id": "661411",
+   "n": "Lorenzo Cedrola",
+   "num": "8"
+  },
+  {
+   "id": "701812",
+   "n": "Rogelio Cobos",
+   "num": "39"
+  },
+  {
+   "id": "590271",
+   "n": "Sebastián Elizalde",
+   "num": "50"
+  },
+  {
+   "id": "664332",
+   "n": "Moisés Gómez",
+   "num": ""
+  }
+ ],
+ "TAB": [
+  {
+   "id": "700071",
+   "n": "Alexandro Tovalin",
+   "num": "9"
+  },
+  {
+   "id": "677369",
+   "n": "Austin Warner",
+   "num": "78"
+  },
+  {
+   "id": "570664",
+   "n": "Carlos Vazquez",
+   "num": "33"
+  },
+  {
+   "id": "677076",
+   "n": "Clayton Andrews",
+   "num": "37"
+  },
+  {
+   "id": "547176",
+   "n": "Daniel Camarena",
+   "num": "43"
+  },
+  {
+   "id": "477569",
+   "n": "Fernando Salas",
+   "num": "59"
+  },
+  {
+   "id": "677868",
+   "n": "Francis Peguero",
+   "num": "72"
+  },
+  {
+   "id": "681007",
+   "n": "Jack Cushing",
+   "num": "95"
+  },
+  {
+   "id": "656889",
+   "n": "Jeremy Rhoades",
+   "num": "22"
+  },
+  {
+   "id": "622772",
+   "n": "Jimmy Cordero",
+   "num": "94"
+  },
+  {
+   "id": "815206",
+   "n": "Jonathan Cortes",
+   "num": "93"
+  },
+  {
+   "id": "643518",
+   "n": "Jose Samayoa",
+   "num": "55"
+  },
+  {
+   "id": "667910",
+   "n": "Juan Macias",
+   "num": "96"
+  },
+  {
+   "id": "605309",
+   "n": "Keone Kela",
+   "num": "35"
+  },
+  {
+   "id": "670154",
+   "n": "Nolan Blackwood",
+   "num": "23"
+  },
+  {
+   "id": "657122",
+   "n": "Ronnie Williams",
+   "num": "0"
+  },
+  {
+   "id": "587275",
+   "n": "Alan Espinoza",
+   "num": "16"
+  },
+  {
+   "id": "815575",
+   "n": "Jose Antonio Almeida",
+   "num": "40"
+  },
+  {
+   "id": "608422",
+   "n": "José Godoy",
+   "num": "77"
+  },
+  {
+   "id": "473242",
+   "n": "Agustin Murillo",
+   "num": "50"
+  },
+  {
+   "id": "613546",
+   "n": "Angelo Castellano",
+   "num": "45"
+  },
+  {
+   "id": "689161",
+   "n": "Carlos Arellano",
+   "num": "3"
+  },
+  {
+   "id": "642736",
+   "n": "Domingo Leyba",
+   "num": "12"
+  },
+  {
+   "id": "433636",
+   "n": "Hector Hernandez",
+   "num": "84"
+  },
+  {
+   "id": "662962",
+   "n": "Jasson Atondo",
+   "num": "7"
+  },
+  {
+   "id": "593523",
+   "n": "Marco Hernández",
+   "num": "13"
+  },
+  {
+   "id": "666179",
+   "n": "Seth Beer",
+   "num": "28"
+  },
+  {
+   "id": "690414",
+   "n": "Calvin Estrada",
+   "num": "24"
+  },
+  {
+   "id": "670768",
+   "n": "Luis González",
+   "num": "10"
+  },
+  {
+   "id": "660757",
+   "n": "Oscar Gonzalez",
+   "num": "19"
+  },
+  {
+   "id": "640447",
+   "n": "Phillip Ervin",
+   "num": "18"
+  },
+  {
+   "id": "678499",
+   "n": "Randy Romero",
+   "num": "2"
+  }
+ ],
+ "OAX": [
+  {
+   "id": "672598",
+   "n": "Alemao Hernandez",
+   "num": "32"
+  },
+  {
+   "id": "641632",
+   "n": "Conner Greene",
+   "num": "29"
+  },
+  {
+   "id": "594965",
+   "n": "Daniel Ponce de Leon",
+   "num": "15"
+  },
+  {
+   "id": "572403",
+   "n": "Drew VerHagen",
+   "num": "48"
+  },
+  {
+   "id": "700315",
+   "n": "Eduardo Mares",
+   "num": "52"
+  },
+  {
+   "id": "666674",
+   "n": "Edwar Colina",
+   "num": "44"
+  },
+  {
+   "id": "575070",
+   "n": "Enderson Franco",
+   "num": "46"
+  },
+  {
+   "id": "679116",
+   "n": "Garrett Alexander",
+   "num": "90"
+  },
+  {
+   "id": "621076",
+   "n": "James Kaprielian",
+   "num": "22"
+  },
+  {
+   "id": "669796",
+   "n": "Jose E. Hernandez",
+   "num": "39"
+  },
+  {
+   "id": "602345",
+   "n": "Linder Castro",
+   "num": "53"
+  },
+  {
+   "id": "642532",
+   "n": "Luis Fernando Miranda",
+   "num": "45"
+  },
+  {
+   "id": "467785",
+   "n": "Radhames Liz",
+   "num": "58"
+  },
+  {
+   "id": "679304",
+   "n": "Reid Birlingmair",
+   "num": "77"
+  },
+  {
+   "id": "600986",
+   "n": "Thyago Vieira",
+   "num": "11"
+  },
+  {
+   "id": "802559",
+   "n": "Victor Morales",
+   "num": "51"
+  },
+  {
+   "id": "703245",
+   "n": "Andres Sosa",
+   "num": "97"
+  },
+  {
+   "id": "604996",
+   "n": "Carlos Garzon",
+   "num": "14"
+  },
+  {
+   "id": "594020",
+   "n": "Ricardo Valenzuela",
+   "num": "28"
+  },
+  {
+   "id": "506560",
+   "n": "Alexi Amarista",
+   "num": "2"
+  },
+  {
+   "id": "594906",
+   "n": "Alfredo Lopez",
+   "num": "7"
+  },
+  {
+   "id": "592312",
+   "n": "Jorge Flores",
+   "num": "3"
+  },
+  {
+   "id": "600971",
+   "n": "Juan Santana",
+   "num": "27"
+  },
+  {
+   "id": "578570",
+   "n": "Juniel Querecuto",
+   "num": "5"
+  },
+  {
+   "id": "665987",
+   "n": "Leonel Valera",
+   "num": "26"
+  },
+  {
+   "id": "681482",
+   "n": "Pedro Castellano",
+   "num": "38"
+  },
+  {
+   "id": "701722",
+   "n": "Sebastian Garcia",
+   "num": "8"
+  },
+  {
+   "id": "606157",
+   "n": "Aristides Aquino",
+   "num": "56"
+  },
+  {
+   "id": "642456",
+   "n": "Luis Barrera",
+   "num": "18"
+  },
+  {
+   "id": "592692",
+   "n": "Mel Rojas Jr.",
+   "num": "24"
+  },
+  {
+   "id": "602074",
+   "n": "Yonathan Daza",
+   "num": "31"
+  }
+ ],
+ "LEO": [
+  {
+   "id": "810862",
+   "n": "Angel Lopez",
+   "num": "46"
+  },
+  {
+   "id": "676190",
+   "n": "Carlos Morales",
+   "num": "95"
+  },
+  {
+   "id": "664823",
+   "n": "David Gutierrez",
+   "num": "25"
+  },
+  {
+   "id": "666627",
+   "n": "Faustino Carrera",
+   "num": "9"
+  },
+  {
+   "id": "542413",
+   "n": "Felipe Gonzalez",
+   "num": "38"
+  },
+  {
+   "id": "660906",
+   "n": "Francisco Pérez",
+   "num": "64"
+  },
+  {
+   "id": "570663",
+   "n": "Hansel Robles",
+   "num": "57"
+  },
+  {
+   "id": "656120",
+   "n": "Jean Henriquez",
+   "num": "93"
+  },
+  {
+   "id": "689167",
+   "n": "Jeff Lindgren",
+   "num": "18"
+  },
+  {
+   "id": "691388",
+   "n": "Jonas Garibay",
+   "num": "76"
+  },
+  {
+   "id": "621343",
+   "n": "Matt Tenuta",
+   "num": "40"
+  },
+  {
+   "id": "678975",
+   "n": "Nathanael Heredia",
+   "num": "54"
+  },
+  {
+   "id": "570488",
+   "n": "Phillips Valdez",
+   "num": "71"
+  },
+  {
+   "id": "607229",
+   "n": "Robert Gsellman",
+   "num": "65"
+  },
+  {
+   "id": "616571",
+   "n": "Rogelio Martinez",
+   "num": "91"
+  },
+  {
+   "id": "675912",
+   "n": "Zac Lowther",
+   "num": "59"
+  },
+  {
+   "id": "642751",
+   "n": "Carlos Martínez",
+   "num": "14"
+  },
+  {
+   "id": "685736",
+   "n": "Cristian Mejia",
+   "num": "70"
+  },
+  {
+   "id": "617918",
+   "n": "Marco Chicuate",
+   "num": "17"
+  },
+  {
+   "id": "573669",
+   "n": "Aderlin Rodríguez",
+   "num": "19"
+  },
+  {
+   "id": "606143",
+   "n": "Alejandro Mejia",
+   "num": "96"
+  },
+  {
+   "id": "515768",
+   "n": "Balbino Fuenmayor",
+   "num": "39"
+  },
+  {
+   "id": "606019",
+   "n": "Esteban Quiroz",
+   "num": "88"
+  },
+  {
+   "id": "663708",
+   "n": "Gabriel Cancel",
+   "num": "28"
+  },
+  {
+   "id": "634495",
+   "n": "Gilberto Carrera",
+   "num": "7"
+  },
+  {
+   "id": "650339",
+   "n": "Jermaine Palacios",
+   "num": "3"
+  },
+  {
+   "id": "803165",
+   "n": "Luis Medina",
+   "num": "2"
+  },
+  {
+   "id": "682841",
+   "n": "Michael Robles",
+   "num": "24"
+  },
+  {
+   "id": "622698",
+   "n": "Sandber Pimentel",
+   "num": "53"
+  },
+  {
+   "id": "664739",
+   "n": "Alan Garcia",
+   "num": "10"
+  },
+  {
+   "id": "664768",
+   "n": "Connor Panas",
+   "num": "11"
+  },
+  {
+   "id": "677965",
+   "n": "Jimmy Kerrigan",
+   "num": "13"
+  },
+  {
+   "id": "802580",
+   "n": "Roberto Castro",
+   "num": "6"
+  },
+  {
+   "id": "693515",
+   "n": "Gaige Howard",
+   "num": ""
+  }
+ ],
+ "CAM": [
+  {
+   "id": "687424",
+   "n": "Anthony Maldonado",
+   "num": "63"
+  },
+  {
+   "id": "673872",
+   "n": "Bobby Milacki",
+   "num": "12"
+  },
+  {
+   "id": "572383",
+   "n": "Brian Moran",
+   "num": "38"
+  },
+  {
+   "id": "703655",
+   "n": "Dan Kubiuk",
+   "num": "11"
+  },
+  {
+   "id": "703710",
+   "n": "Darrell Thompson",
+   "num": "71"
+  },
+  {
+   "id": "685829",
+   "n": "Irvin Machuca",
+   "num": "32"
+  },
+  {
+   "id": "682489",
+   "n": "Joe Record",
+   "num": "77"
+  },
+  {
+   "id": "667904",
+   "n": "Jose Isidro Marquez",
+   "num": "17"
+  },
+  {
+   "id": "667434",
+   "n": "Kevin Kopps",
+   "num": "46"
+  },
+  {
+   "id": "801994",
+   "n": "R.J. Martinez",
+   "num": "0"
+  },
+  {
+   "id": "687102",
+   "n": "Ross Carver",
+   "num": "58"
+  },
+  {
+   "id": "669243",
+   "n": "Ryan Anderson",
+   "num": "73"
+  },
+  {
+   "id": "656382",
+   "n": "Tommy Doyle",
+   "num": "61"
+  },
+  {
+   "id": "668869",
+   "n": "Tyler Thomas",
+   "num": "7"
+  },
+  {
+   "id": "668338",
+   "n": "Tyson Miller",
+   "num": "19"
+  },
+  {
+   "id": "573127",
+   "n": "Zac Rosscup",
+   "num": "51"
+  },
+  {
+   "id": "603877",
+   "n": "Fernando Flores",
+   "num": "9"
+  },
+  {
+   "id": "678405",
+   "n": "Hansen Lopez",
+   "num": "10"
+  },
+  {
+   "id": "832716",
+   "n": "Raul Torres",
+   "num": "75"
+  },
+  {
+   "id": "669137",
+   "n": "Armando Alvarez",
+   "num": "97"
+  },
+  {
+   "id": "643374",
+   "n": "Christian Ibarra",
+   "num": "13"
+  },
+  {
+   "id": "667442",
+   "n": "Connor Hollis",
+   "num": "96"
+  },
+  {
+   "id": "500869",
+   "n": "Emmanuel Avila",
+   "num": "31"
+  },
+  {
+   "id": "622047",
+   "n": "Fernando Perez",
+   "num": "18"
+  },
+  {
+   "id": "515189",
+   "n": "Japhet Amador",
+   "num": "85"
+  },
+  {
+   "id": "477399",
+   "n": "Jesus Castillo",
+   "num": "53"
+  },
+  {
+   "id": "685834",
+   "n": "Michael Baca",
+   "num": "94"
+  },
+  {
+   "id": "837090",
+   "n": "Roberto Urias",
+   "num": "2"
+  },
+  {
+   "id": "501659",
+   "n": "Abraham Almonte",
+   "num": "84"
+  },
+  {
+   "id": "664057",
+   "n": "Andrew Stevenson",
+   "num": "4"
+  },
+  {
+   "id": "668751",
+   "n": "Cal Mitchell",
+   "num": "24"
+  },
+  {
+   "id": "652999",
+   "n": "Jesus Fabela",
+   "num": "36"
+  }
+ ],
+ "VER": [
+  {
+   "id": "667373",
+   "n": "Angel Rondón",
+   "num": "20"
+  },
+  {
+   "id": "679001",
+   "n": "Braulio Torres-Perez",
+   "num": "18"
+  },
+  {
+   "id": "691869",
+   "n": "Brian McKenna",
+   "num": "43"
+  },
+  {
+   "id": "675655",
+   "n": "Bryce Bonnin",
+   "num": "40"
+  },
+  {
+   "id": "570714",
+   "n": "César Vargas",
+   "num": "39"
+  },
+  {
+   "id": "681484",
+   "n": "Chase Cohen",
+   "num": "71"
+  },
+  {
+   "id": "593679",
+   "n": "Gabriel Ynoa",
+   "num": "35"
+  },
+  {
+   "id": "572943",
+   "n": "Jeff Ibarra",
+   "num": "45"
+  },
+  {
+   "id": "642834",
+   "n": "Jonathan Bermúdez",
+   "num": "2"
+  },
+  {
+   "id": "840569",
+   "n": "Leonel Becerra",
+   "num": "24"
+  },
+  {
+   "id": "671760",
+   "n": "Mario Jimenez",
+   "num": "12"
+  },
+  {
+   "id": "553868",
+   "n": "Norman Elenes",
+   "num": "26"
+  },
+  {
+   "id": "692750",
+   "n": "Omar Sainz",
+   "num": "38"
+  },
+  {
+   "id": "676720",
+   "n": "Tommy Romero",
+   "num": "32"
+  },
+  {
+   "id": "675910",
+   "n": "Chris Williams",
+   "num": "9"
+  },
+  {
+   "id": "688032",
+   "n": "Matt Scheffler",
+   "num": "44"
+  },
+  {
+   "id": "687019",
+   "n": "Andrés Alvarez",
+   "num": "7"
+  },
+  {
+   "id": "668853",
+   "n": "Austin Shenton",
+   "num": "23"
+  },
+  {
+   "id": "842379",
+   "n": "Brayan Valenzuela",
+   "num": "89"
+  },
+  {
+   "id": "672544",
+   "n": "César Izturis Jr.",
+   "num": "6"
+  },
+  {
+   "id": "815752",
+   "n": "Ivan Lozano",
+   "num": "83"
+  },
+  {
+   "id": "669304",
+   "n": "Jose F Miranda",
+   "num": "29"
+  },
+  {
+   "id": "653245",
+   "n": "Kristian Delgado",
+   "num": "68"
+  },
+  {
+   "id": "657733",
+   "n": "Roberto Ramos",
+   "num": "27"
+  },
+  {
+   "id": "665914",
+   "n": "Daniel Montano",
+   "num": "41"
+  },
+  {
+   "id": "811474",
+   "n": "Luis Partida",
+   "num": "74"
+  },
+  {
+   "id": "592144",
+   "n": "Wynton Bernard",
+   "num": "56"
+  }
+ ],
+ "QR": [
+  {
+   "id": "844364",
+   "n": "Adrián Alejandro",
+   "num": "16"
+  },
+  {
+   "id": "805155",
+   "n": "Adrian Herrera",
+   "num": "16"
+  },
+  {
+   "id": "668155",
+   "n": "Alberto Leyva",
+   "num": "88"
+  },
+  {
+   "id": "604596",
+   "n": "Alex Delgado",
+   "num": "54"
+  },
+  {
+   "id": "622739",
+   "n": "Ariel Gracia",
+   "num": "37"
+  },
+  {
+   "id": "621079",
+   "n": "Collin Wiles",
+   "num": "31"
+  },
+  {
+   "id": "811370",
+   "n": "Enrique Castillo",
+   "num": "69"
+  },
+  {
+   "id": "692643",
+   "n": "Ernesto Borges",
+   "num": "47"
+  },
+  {
+   "id": "464400",
+   "n": "Henry Sosa",
+   "num": "40"
+  },
+  {
+   "id": "802993",
+   "n": "Joan Gonzalez",
+   "num": "45"
+  },
+  {
+   "id": "674476",
+   "n": "Jonathan Partida",
+   "num": "58"
+  },
+  {
+   "id": "600853",
+   "n": "Jose Adames",
+   "num": "72"
+  },
+  {
+   "id": "666673",
+   "n": "Melvi Acosta",
+   "num": "20"
+  },
+  {
+   "id": "677541",
+   "n": "Michele Vassalotti",
+   "num": "32"
+  },
+  {
+   "id": "607162",
+   "n": "Onelki Garcia",
+   "num": "70"
+  },
+  {
+   "id": "665001",
+   "n": "Trevor Kelley",
+   "num": "44"
+  },
+  {
+   "id": "600914",
+   "n": "Ulises Joaquin",
+   "num": "84"
+  },
+  {
+   "id": "685692",
+   "n": "Vicente Valenzuela",
+   "num": "49"
+  },
+  {
+   "id": "656029",
+   "n": "Alexis Wilson",
+   "num": "7"
+  },
+  {
+   "id": "844411",
+   "n": "Cesar Moreno",
+   "num": "36"
+  },
+  {
+   "id": "683110",
+   "n": "Miguel Ojeda Jr.",
+   "num": "50"
+  },
+  {
+   "id": "659253",
+   "n": "Aldo Flores",
+   "num": "82"
+  },
+  {
+   "id": "840203",
+   "n": "Carlos Urias",
+   "num": "77"
+  },
+  {
+   "id": "806591",
+   "n": "Cristopher Gastelum",
+   "num": "19"
+  },
+  {
+   "id": "616569",
+   "n": "Diego Madero",
+   "num": "13"
+  },
+  {
+   "id": "677690",
+   "n": "Diosbel Arias",
+   "num": "0"
+  },
+  {
+   "id": "656695",
+   "n": "J.J. Matijevic",
+   "num": "17"
+  },
+  {
+   "id": "598724",
+   "n": "Manuel Boscan",
+   "num": "3"
+  },
+  {
+   "id": "678742",
+   "n": "Rainer Nunez",
+   "num": "73"
+  },
+  {
+   "id": "822617",
+   "n": "Roberto Gonzalez",
+   "num": "71"
+  },
+  {
+   "id": "802112",
+   "n": "Troy Viola",
+   "num": "8"
+  },
+  {
+   "id": "543611",
+   "n": "Danny Ortiz",
+   "num": "77"
+  },
+  {
+   "id": "640447",
+   "n": "Phillip Ervin",
+   "num": ""
+  },
+  {
+   "id": "694450",
+   "n": "Miles Simington",
+   "num": ""
+  }
+ ],
+ "QRO": [
+  {
+   "id": "842334",
+   "n": "Brander Guevara",
+   "num": "27"
+  },
+  {
+   "id": "829416",
+   "n": "Colten Davis",
+   "num": "2"
+  },
+  {
+   "id": "680653",
+   "n": "Denny Roman",
+   "num": "17"
+  },
+  {
+   "id": "592889",
+   "n": "Ernesto Zaragoza",
+   "num": "8"
+  },
+  {
+   "id": "601978",
+   "n": "Fabian Cota",
+   "num": "30"
+  },
+  {
+   "id": "645799",
+   "n": "Isaac Jimenez",
+   "num": "10"
+  },
+  {
+   "id": "840855",
+   "n": "Jesus Rivera",
+   "num": "15"
+  },
+  {
+   "id": "663463",
+   "n": "Jio Orozco",
+   "num": "53"
+  },
+  {
+   "id": "660850",
+   "n": "Juan Robles",
+   "num": "36"
+  },
+  {
+   "id": "679033",
+   "n": "Juan Zapata",
+   "num": "98"
+  },
+  {
+   "id": "448855",
+   "n": "Junior Guerra",
+   "num": "41"
+  },
+  {
+   "id": "806461",
+   "n": "Luis Ochoa",
+   "num": "61"
+  },
+  {
+   "id": "673603",
+   "n": "Luis Romero",
+   "num": "48"
+  },
+  {
+   "id": "542669",
+   "n": "Roman Mendez",
+   "num": "83"
+  },
+  {
+   "id": "624427",
+   "n": "Stephen Gonsalves",
+   "num": "59"
+  },
+  {
+   "id": "643588",
+   "n": "Tyler Viza",
+   "num": "46"
+  },
+  {
+   "id": "670905",
+   "n": "Wellington Diaz",
+   "num": "25"
+  },
+  {
+   "id": "585133",
+   "n": "Arturo Rodriguez",
+   "num": "84"
+  },
+  {
+   "id": "806870",
+   "n": "Daniel Sierra",
+   "num": "29"
+  },
+  {
+   "id": "649955",
+   "n": "Hendrik Clementina",
+   "num": "33"
+  },
+  {
+   "id": "593700",
+   "n": "Alen Hanson",
+   "num": "7"
+  },
+  {
+   "id": "593495",
+   "n": "Daniel Castro",
+   "num": "22"
+  },
+  {
+   "id": "642721",
+   "n": "Kelvin Gutiérrez",
+   "num": "39"
+  },
+  {
+   "id": "685694",
+   "n": "Keven Lamas",
+   "num": "37"
+  },
+  {
+   "id": "592660",
+   "n": "Rangel Ravelo",
+   "num": "5"
+  },
+  {
+   "id": "500208",
+   "n": "Yangervis Solarte",
+   "num": "26"
+  },
+  {
+   "id": "666968",
+   "n": "Yurisbel Gracial",
+   "num": "47"
+  },
+  {
+   "id": "837092",
+   "n": "Diego Soto",
+   "num": "58"
+  },
+  {
+   "id": "671246",
+   "n": "Fabricio Macias",
+   "num": "28"
+  },
+  {
+   "id": "501731",
+   "n": "Rainel Rosario",
+   "num": "69"
+  },
+  {
+   "id": "661270",
+   "n": "Roel Santos",
+   "num": "1"
+  }
+ ]
+}

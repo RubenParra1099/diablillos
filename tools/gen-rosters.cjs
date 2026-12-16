@@ -153,6 +153,16 @@ for (const [ab, T] of Object.entries(out)) {
   const s = k => T.pit.reduce((a, p) => a + p[k], 0);
   console.log(ab, 'W-L', s('w') + '-' + s('l'), 'GS', s('gs'), 'IP', (s('outs') / 3).toFixed(0), 'CL', s('er'), 'C anotadas', T.bat.reduce((a, p) => a + p.r, 0), 'HR', T.bat.reduce((a, p) => a + p.hr, 0));
 }
+// ID de MLB de cada jugador (su foto en img.mlbstatic.com), de tools/lmb-ids.json: por nombre y, si no, por apellido y número
+const IDS = fs.existsSync(path.join(__dirname, 'lmb-ids.json')) ? JSON.parse(fs.readFileSync(path.join(__dirname, 'lmb-ids.json'), 'utf8')) : {};
+const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/s+/g, ' ').trim();
+const last = s => norm(s).split(' ').filter(w => w !== 'jr').pop();
+let miss = [];
+for (const [ab, T] of Object.entries(out)) [...T.bat, ...T.pit].forEach(p => {
+  const ids = IDS[ab] || [], hit = ids.find(x => norm(x.n) === norm(p.n)) || ids.find(x => x.num === p.num && last(x.n) === last(p.n));
+  if (hit) p.mlb = hit.id; else miss.push(ab + ' ' + p.n);
+});
+console.log('Sin foto:', miss.length ? miss.join(', ') : 'ninguno');
 const line = o => '{ ' + Object.entries(o).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ') + ' }';
 const js = `/* Rosters reales de lmb.com.mx (cierre de la temporada 2026) con estadísticas SIMULADAS de 60 juegos, para demostración.
    Los nombres son reales; los números no son oficiales. Generado con tools/gen-rosters.cjs desde tools/lmb-rosters.json; no editar a mano.
