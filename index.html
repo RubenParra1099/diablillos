@@ -632,6 +632,27 @@ tr.pos-cut td{border-bottom:2px dashed var(--warn)}
 .pos-strk.p{color:var(--loss);background:var(--bad-bg)}
 .pos-legend{display:flex;flex-wrap:wrap;gap:4px 16px}
 .pos-legend i{display:inline-block;width:20px;border-top:2px dashed var(--warn);vertical-align:middle;margin-right:6px}
+.pos-link{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-width:0}
+.pos-link:hover span:first-child,.pos-link:focus-visible span:first-child{text-decoration:underline}
+.pos-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+.pos-link .chip{font-size:10.5px}
+.pos-leader .go{all:unset;grid-column:1/-1;justify-self:end;cursor:pointer;font:600 13px var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:inherit;opacity:.9;position:relative;z-index:1}
+.pos-leader .go:hover,.pos-leader .go:focus-visible{opacity:1;text-decoration:underline}
+.pe-band{position:relative;overflow:hidden;border-radius:6px;padding:16px 18px 20px;background:var(--c1);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
+.pe-band::after{content:"";position:absolute;inset:auto 0 0 0;height:6px;background:var(--c2)}
+.pe-band .pos-logo{width:72px;height:72px;box-shadow:0 0 0 3px var(--c2)}
+.pe-band .n{font:800 30px/1.02 var(--f-display);text-wrap:balance}
+.pe-band .z{font:600 12px var(--f-display);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.pe-band .rec{margin-left:auto;display:flex;gap:18px;font-family:var(--f-display);font-variant-numeric:tabular-nums}
+.pe-band .rec div{display:flex;flex-direction:column;align-items:flex-end}
+.pe-band .rec b{font-size:30px;font-weight:800;line-height:1}
+.pe-band .rec span{font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+#peLeaders{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:640px){#peLeaders{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pe-sec{display:flex;flex-direction:column;gap:8px;min-width:0}
+.pe-sec h3{font:700 20px var(--f-display);letter-spacing:.04em;text-transform:uppercase;margin:0}
+#peBat th[data-k],#pePit th[data-k]{cursor:pointer;user-select:none}
+#peBat th.sorted,#pePit th.sorted{color:var(--ink)}
 .home-mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
 .home-mod{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .home-mod:hover{border-color:var(--line-strong);background:var(--hover)}
@@ -1151,6 +1172,17 @@ body.live .record{display:none!important}
     </div>
   </section>
 
+  <section id="v-posequipo" class="view" hidden>
+    <div class="panel">
+      <div class="row spread"><button class="btn sm" id="peBack" type="button">← Posiciones</button><span class="sub" id="peSrc"></span></div>
+      <div class="pe-band" id="peBand"></div>
+      <div class="leaders" id="peLeaders"></div>
+      <div class="pe-sec"><h3>Bateo</h3><div class="scroll"><table id="peBat"></table></div></div>
+      <div class="pe-sec"><h3>Pitcheo</h3><div class="scroll"><table id="pePit"></table></div></div>
+      <p class="sub" style="margin:0">Nombres del roster publicado en lmb.com.mx. Las estadísticas son simuladas (60 juegos) con fines de demostración; no son oficiales. Toca un encabezado para ordenar.</p>
+    </div>
+  </section>
+
   <section id="v-roster" class="view" hidden>
     <div class="panel">
       <h2>Roster</h2>
@@ -1399,6 +1431,7 @@ body.live .record{display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="/js/calc.js"></script>
 <script src="/js/posiciones.js"></script>
+<script src="/js/rosters.js"></script>
 <script>
 (() => {
 const POS = ['P','C','1B','2B','3B','SS','LF','CF','RF','4J','DH','BE','CE'];
@@ -1561,7 +1594,7 @@ function syncPath() {
 const PLANS = ['basico', 'gold', 'pro'], PLAN_LAB = { basico: 'Básico', gold: 'Gold', pro: 'Pro' };
 const curPlan = () => curTeamObj && curTeamObj.plan ? curTeamObj.plan : 'pro';
 const has = need => PLANS.indexOf(curPlan()) >= PLANS.indexOf(need);
-const VIEW_PLAN = { bateo: 'gold', pitcheo: 'gold', fildeo: 'gold', ind: 'pro', proy: 'pro', posiciones: 'pro' };
+const VIEW_PLAN = { bateo: 'gold', pitcheo: 'gold', fildeo: 'gold', ind: 'pro', proy: 'pro', posiciones: 'pro', posequipo: 'pro' };
 const PLAN_SELL = {
   gold: ['Estadísticas acumuladas', 'Bateo, pitcheo y fildeo de toda la temporada, ¿quién puede lanzar hoy?, la ficha de cada jugador con sus números y metas, el reporte contra cada rival, el enlace para papás y el reporte de temporada en PDF.'],
   pro: ['Sabermetría Inversport', 'Indicadores avanzados (wOBA, FIP, BABIP, DER), lineup sugerido, alertas para el coach, mapa de batazos y hacia dónde batean, la proyección de cada jugador con su PDF y la tabla de posiciones de la liga.'],
@@ -1996,18 +2029,20 @@ $('#teamName').addEventListener('change', e => guarded(() => saveTeam(e.target.v
 // 4 grupos arriba y sus secciones abajo (en el celular no caben 9 pestañas)
 const NAV = { juego: [['captura', 'Box score'], ['juegos', 'Juegos'], ['posiciones', 'Posiciones']], stats: [['bateo', 'Bateo'], ['pitcheo', 'Pitcheo'], ['fildeo', 'Fildeo']], anal: [['ind', 'Indicadores'], ['proy', 'Proyección']], equipo: [['roster', 'Roster'], ['admin', 'Admin']] };
 const groupOf = v => Object.keys(NAV).find(g => NAV[g].some(x => x[0] === v)) || 'juego';
+const tabOf = v => v === 'posequipo' ? 'posiciones' : v; // el roster de un club se abre desde Posiciones
 const lastIn = {}; let curView = 'captura';
 function renderSubTabs() {
   const g = groupOf(curView), ro = document.body.classList.contains('ro');
-  $('#subTabs').innerHTML = NAV[g].filter(([v]) => !(v === 'admin' && $('#tabAdmin').hidden) && !(v === 'captura' && ro)).map(([v, l]) => `<button role="tab" data-v="${v}" aria-selected="${v === curView}">${l}${VIEW_PLAN[v] && !has(VIEW_PLAN[v]) ? `<span class="tab-lock">${PLAN_LAB[VIEW_PLAN[v]]}</span>` : ''}</button>`).join('');
+  $('#subTabs').innerHTML = NAV[g].filter(([v]) => !(v === 'admin' && $('#tabAdmin').hidden) && !(v === 'captura' && ro)).map(([v, l]) => `<button role="tab" data-v="${v}" aria-selected="${v === tabOf(curView)}">${l}${VIEW_PLAN[v] && !has(VIEW_PLAN[v]) ? `<span class="tab-lock">${PLAN_LAB[VIEW_PLAN[v]]}</span>` : ''}</button>`).join('');
   document.querySelectorAll('nav.tabs button[data-g]').forEach(b => b.setAttribute('aria-selected', b.dataset.g === g));
   const eq = document.querySelector('nav.tabs button[data-g="juego"]'); if (eq) eq.textContent = ro ? 'Juegos' : 'Juego';
 }
 function showView(v) {
+  if (v === 'posequipo' && !peTeam) v = 'posiciones'; // sin club elegido (enlace directo) se queda en la tabla
   if (v !== 'captura' && document.body.classList.contains('fs')) setFs(false);
   curView = v; if (v !== 'inicio') lastIn[groupOf(v)] = v;
   // Desde el inicio de la plataforma Posiciones es un módulo aparte y no depende del paquete de un equipo
-  const need = VIEW_PLAN[v], lock = !!need && !has(need) && !(homeMode && v === 'posiciones');
+  const need = VIEW_PLAN[v], lock = !!need && !has(need) && !(homeMode && (v === 'posiciones' || v === 'posequipo'));
   document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'v-' + (lock ? 'locked' : v));
   if (lock) renderLocked(v, need);
   renderSubTabs();
@@ -5584,8 +5619,8 @@ function renderPosiciones(P = POS_DEMO) {
   const jv = x => x ? x.toFixed(1) : '—';
   const zones = P.zones.map(z => ({ name: z.name, rows: standings(z.teams) }));
   $('#posTitle').textContent = P.title;
-  $('#posLeaders').innerHTML = zones.map(z => { const t = z.rows[0], s = z.rows[1]; return `<article class="pos-leader" style="${vars(t)}">${logo(t)}<div><div class="z">Líder · ${esc(z.name)}</div><div class="n">${esc(t.name)}</div></div><div class="rec"><b>${t.w}-${t.l}</b><span>${fmtRate(t.pct)}${s ? ` · +${jv(s.jv)} JV` : ''}</span></div></article>`; }).join('');
-  $('#posZones').innerHTML = zones.map(z => `<div class="pos-zone"><h3>${esc(z.name)}</h3><div class="scroll"><table><thead><tr><th>#</th><th class="l">Equipo</th><th>JG</th><th>JP</th><th>PCT</th><th>JV</th><th>ÚLT. 10</th><th>RACHA</th></tr></thead><tbody>${z.rows.map(t => `<tr class="${t.pos === 1 ? 'pos-first' : ''} ${t.pos === P.playoff ? 'pos-cut' : ''}" style="${vars(t)}"><td class="num">${t.pos}</td><td class="l pos-team">${logo(t)}<span>${esc(t.name)}</span></td><td>${t.w}</td><td>${t.l}</td><td>${fmtRate(t.pct)}</td><td>${jv(t.jv)}</td><td>${esc(t.l10 || '—')}</td><td>${t.strk ? `<span class="pos-strk ${t.strk[0] === 'G' ? 'g' : 'p'}">${esc(t.strk)}</span>` : '—'}</td></tr>`).join('')}</tbody></table></div></div>`).join('');
+  $('#posLeaders').innerHTML = zones.map(z => { const t = z.rows[0], s = z.rows[1]; return `<article class="pos-leader" style="${vars(t)}">${logo(t)}<div><div class="z">Líder · ${esc(z.name)}</div><div class="n">${esc(t.name)}</div></div><div class="rec"><b>${t.w}-${t.l}</b><span>${fmtRate(t.pct)}${s ? ` · +${jv(s.jv)} JV` : ''}</span></div>${ROSTERS_DEMO[t.ab] ? `<button type="button" class="go" data-team="${esc(t.ab)}">Ver roster y estadísticas →</button>` : ''}</article>`; }).join('');
+  $('#posZones').innerHTML = zones.map(z => `<div class="pos-zone"><h3>${esc(z.name)}</h3><div class="scroll"><table><thead><tr><th>#</th><th class="l">Equipo</th><th>JG</th><th>JP</th><th>PCT</th><th>JV</th><th>ÚLT. 10</th><th>RACHA</th></tr></thead><tbody>${z.rows.map(t => `<tr class="${t.pos === 1 ? 'pos-first' : ''} ${t.pos === P.playoff ? 'pos-cut' : ''}" style="${vars(t)}"><td class="num">${t.pos}</td><td class="l pos-team">${logo(t)}${ROSTERS_DEMO[t.ab] ? `<button type="button" class="pos-link" data-team="${esc(t.ab)}"><span>${esc(t.name)}</span><span class="chip">Roster</span></button>` : `<span>${esc(t.name)}</span>`}</td><td>${t.w}</td><td>${t.l}</td><td>${fmtRate(t.pct)}</td><td>${jv(t.jv)}</td><td>${esc(t.l10 || '—')}</td><td>${t.strk ? `<span class="pos-strk ${t.strk[0] === 'G' ? 'g' : 'p'}">${esc(t.strk)}</span>` : '—'}</td></tr>`).join('')}</tbody></table></div></div>`).join('');
   $('#posLegend').innerHTML = `<span><i></i>Pasan a playoffs los primeros ${P.playoff} de cada zona</span><span>JV = juegos detrás del líder · G/P = racha ganadora o perdedora</span><span>${esc(P.note)}</span>`;
 }
 renderPosiciones();
@@ -5597,6 +5632,39 @@ function renderHomeMods(P = POS_DEMO) {
 renderHomeMods();
 $('#homeMods').addEventListener('click', e => { if (e.target.closest('#modPos')) showView('posiciones'); });
 $('#posHome').addEventListener('click', () => { showView('inicio'); renderHome(); });
+$('#v-posiciones').addEventListener('click', e => { const b = e.target.closest('[data-team]'); if (b) openPosTeam(b.dataset.team); });
+
+/* ---------- Roster y estadísticas de un club de la tabla (js/rosters.js) ---------- */
+var peTeam = '', peBSort = { k: 'ops', dir: -1 }, pePSort = { k: 'outs', dir: -1 };
+const peEra = p => p.outs ? p.er * 27 / p.outs : NaN, peWhip = p => p.outs ? (p.bb + p.h) * 3 / p.outs : NaN, peK9 = p => p.outs ? p.so * 27 / p.outs : NaN;
+const PE_ROLE = { AB: 'Abridor', CE: 'Cerrador', RE: 'Relevista' };
+function openPosTeam(ab) { peTeam = ab; showView('posequipo'); renderPosTeam(); window.scrollTo(0, 0); }
+function renderPosTeam(P = POS_DEMO) {
+  const R = ROSTERS_DEMO[peTeam]; if (!R) { showView('posiciones'); return; }
+  let t, zn; P.zones.forEach(z => { const r = standings(z.teams).find(x => x.ab === peTeam); if (r) { t = r; zn = z.name; } });
+  $('#v-posequipo').style.cssText = `--c1:${t.c1};--c2:${t.c2}`;
+  $('#peSrc').textContent = 'Roster: ' + R.src.replace('https://', '');
+  $('#peBand').innerHTML = `<span class="pos-logo"><img src="/img/lmb/${esc(t.ab)}.png" alt=""></span><div><div class="z">${t.pos}º · ${esc(zn)}</div><div class="n">${esc(t.name)}</div></div><div class="rec"><div><b>${t.w}-${t.l}</b><span>Récord</span></div><div><b>${fmtRate(t.pct)}</b><span>Pct</span></div><div><b>${esc(t.strk || '—')}</b><span>Racha</span></div></div>`;
+  const bat = R.bat.map(p => derive({ ...p, name: p.n, bt: p.bats + '/' + p.thr })), pit = R.pit.map(p => ({ ...p, name: p.n, role: PE_ROLE[p.role] || p.role, era: peEra(p), whip: peWhip(p), k9: peK9(p) }));
+  // Calificados como en la LMB: 3.1 turnos por juego del equipo para AVG y 1 entrada por juego para ERA
+  const G = t.w + t.l, qb = bat.filter(p => p.pa >= G * 3.1), qp = pit.filter(p => p.outs >= G * 3);
+  $('#peLeaders').innerHTML = leaderCard(qb, 'avg', 'AVG', F3) + leaderCard(bat, 'hr', 'Jonrones', FI) + leaderCard(bat, 'rbi', 'Impulsadas', FI) + leaderCard(bat, 'sb', 'Bases robadas', FI)
+    + leaderCard(qp, 'era', 'ERA', F2a) + leaderCard(pit, 'w', 'Ganados', FI) + leaderCard(pit, 'so', 'Ponches', FI) + leaderCard(pit, 'sv', 'Salvamentos', FI);
+  const f3 = v => fmtRate(v), f2 = v => isFinite(v) ? v.toFixed(2) : '—';
+  const bc = [['num', '#'], ['name', 'Jugador', 's'], ['pos', 'Pos', 's'], ['bt', 'B/L', 's'], ['g', 'J'], ['pa', 'PA'], ['ab', 'AB'], ['r', 'R'], ['h', 'H'], ['d', '2B'], ['t', '3B'], ['hr', 'HR'], ['rbi', 'RBI'], ['bb', 'BB'], ['so', 'SO'], ['sb', 'SB'], ['cs', 'CS'], ['avg', 'AVG', f3], ['obp', 'OBP', f3], ['slg', 'SLG', f3], ['ops', 'OPS', f3]];
+  const pc = [['num', '#'], ['name', 'Lanzador', 's'], ['role', 'Rol', 's'], ['g', 'JL'], ['gs', 'JI'], ['w', 'G'], ['l', 'P'], ['sv', 'SV'], ['outs', 'IP', outsToIp], ['h', 'H'], ['r', 'C'], ['er', 'CL'], ['hr', 'HR'], ['bb', 'BB'], ['so', 'K'], ['hbp', 'BG'], ['era', 'ERA', f2], ['whip', 'WHIP', f2], ['k9', 'K/9', f2]];
+  const sortBy = (rows, s) => rows.sort((a, b) => { const x = a[s.k], y = b[s.k]; if (typeof x === 'string' || typeof y === 'string') return s.dir * String(x).localeCompare(String(y), 'es', { numeric: true }); const fx = isFinite(x), fy = isFinite(y); return fx && fy ? s.dir * (x - y) : fx ? -1 : fy ? 1 : 0; });
+  const cell = (p, [k, , f]) => typeof f === 'function' ? f(p[k]) : esc(p[k] ?? '—');
+  const tbl = (rows, cols, s, tot) => `<thead><tr>${cols.map(c => `<th data-k="${c[0]}" class="${c[2] === 's' || c[0] === 'num' ? 'l' : ''}${s.k === c[0] ? ' sorted' : ''}">${c[1]}${s.k === c[0] ? (s.dir < 0 ? ' ▾' : ' ▴') : ''}</th>`).join('')}</tr></thead><tbody>${sortBy(rows, s).map(p => `<tr>${cols.map(c => c[0] === 'num' ? `<td class="num l">${esc(p.num)}</td>` : c[0] === 'name' ? `<td class="l name">${esc(p.name)}</td>` : `<td class="${c[2] === 's' ? 'l' : ''}">${cell(p, c)}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr class="tot">${cols.map(c => c[0] === 'name' ? '<td class="l">Equipo</td>' : `<td>${tot[c[0]] == null ? '' : cell(tot, c)}</td>`).join('')}</tr></tfoot>`;
+  const TB = { ...zero(BATK) }; bat.forEach(p => BATK.forEach(k => TB[k] += num(p[k]))); derive(TB); TB.g = G;
+  const TP = { g: G }; ['gs', 'w', 'l', 'sv', 'outs', 'h', 'r', 'er', 'hr', 'bb', 'so', 'hbp'].forEach(k => TP[k] = pit.reduce((a, p) => a + p[k], 0)); TP.era = peEra(TP); TP.whip = peWhip(TP); TP.k9 = peK9(TP);
+  $('#peBat').innerHTML = tbl(bat, bc, peBSort, TB);
+  $('#pePit').innerHTML = tbl(pit, pc, pePSort, TP);
+}
+const peSortClick = (sel, get, set) => $(sel).addEventListener('click', e => { const th = e.target.closest('th[data-k]'); if (!th) return; const k = th.dataset.k, s = get(), asc = ['num', 'name', 'pos', 'bt', 'role', 'era', 'whip'].includes(k); set(s.k === k ? { k, dir: -s.dir } : { k, dir: asc ? 1 : -1 }); renderPosTeam(); });
+peSortClick('#peBat', () => peBSort, s => peBSort = s); peSortClick('#pePit', () => pePSort, s => pePSort = s);
+$('#peBack').addEventListener('click', () => showView('posiciones'));
+
 
 function renderAll() {
   renderSeasonSel(); renderHeader(); renderGames(); renderDemoBar(); renderBat(); renderPitStats(); renderFld(); renderInd(); renderProj(); renderRoster();
