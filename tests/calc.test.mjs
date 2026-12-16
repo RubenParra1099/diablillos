@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const ctx = vm.createContext({});
-vm.runInContext(fs.readFileSync(new URL('../js/calc.js', import.meta.url), 'utf8') + '\n;this.C = { BATK, FLDK, PITK, num, zero, derive, applyPA, indPA, paList, splitOf, rollingBat, mvpScores, pythag, pitchMax, restDays, pitchStatus, parsePlay, sprayOf, rivalKey, ageOn, bdayInfo, ipToOuts, outsToIp, fmtRate, sprayPoint, playFromPoint, sprayCat, liveState, batOutcomes, bbTypes, batTrends, isQab, contactStats, MZT, mztTiebreak };', ctx);
+vm.runInContext(fs.readFileSync(new URL('../js/calc.js', import.meta.url), 'utf8') + '\n;this.C = { BATK, FLDK, PITK, num, zero, derive, applyPA, indPA, paList, splitOf, rollingBat, mvpScores, pythag, pitchMax, restDays, pitchStatus, parsePlay, sprayOf, rivalKey, ageOn, bdayInfo, ipToOuts, outsToIp, fmtRate, sprayPoint, playFromPoint, sprayCat, liveState, batOutcomes, bbTypes, batTrends, isQab, contactStats, MZT, mztTiebreak, standings };', ctx);
 const C = ctx.C;
 const fx = JSON.parse(fs.readFileSync(new URL('./fixture.json', import.meta.url), 'utf8'));
 const games = Object.entries(fx.games).map(([id, g]) => ({ id, ...g })).sort((a, b) => a.date.localeCompare(b.date));
@@ -195,4 +195,11 @@ test('calidad del contacto y turno de calidad', () => {
   const mk = x => C.derive({ ...C.zero(C.BATK), ...x }), team = mk({ ab: 400, h: 100, so: 80, bb: 30 });
   const tr = C.batTrends({ b: mk({ ab: 30, h: 7, so: 6, bb: 2 }), team, pas: [], contact: c });
   assert.ok(tr.some(x => x.k === 'luck' && x.v === '4'));
+});
+
+test('posiciones: orden por porcentaje, desempate por ganados y juegos de ventaja', () => {
+  const r = C.standings([{ ab: 'B', w: 30, l: 30 }, { ab: 'A', w: 42, l: 18 }, { ab: 'C', w: 40, l: 20 }, { ab: 'D', w: 20, l: 10 }]);
+  assert.deepEqual(r.map(x => x.ab), ['A', 'C', 'D', 'B']);
+  assert.deepEqual(r.map(x => x.jv), [0, 2, 7, 12]);
+  near(r[0].pct, .7); assert.equal(r[3].pos, 4);
 });

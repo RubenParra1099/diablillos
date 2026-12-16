@@ -347,3 +347,10 @@ function contactStats(pas) {
   CQ_KEYS.forEach(k => by[k].avg = by[k].ab ? by[k].h / by[k].ab : NaN);
   return { n, by, pa, qab, qabp: pa ? qab / pa : NaN, hardp: n ? by.hard.n / n : NaN, hardOuts: by.hard.n - by.hard.h };
 }
+
+// Tabla de posiciones de una zona: ordena por porcentaje (y por ganados si empatan) y calcula los juegos de ventaja (JV) contra el líder
+function standings(teams) {
+  const rows = teams.map(t => ({ ...t, pct: t.w + t.l ? t.w / (t.w + t.l) : 0 })).sort((a, b) => b.pct - a.pct || b.w - a.w);
+  const lead = rows[0];
+  return rows.map((t, i) => ({ ...t, pos: i + 1, jv: lead ? ((lead.w - t.w) + (t.l - lead.l)) / 2 : 0 }));
+}

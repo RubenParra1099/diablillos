@@ -608,6 +608,31 @@ dialog::backdrop{background:rgba(5,15,10,.55)}
 .confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;background:var(--bad-bg);padding:8px 10px;border-radius:4px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:4px;font-size:13.5px;z-index:50}
 .sub{font-size:12px;color:var(--muted)}
+/* Posiciones: tarjetas de líder con el color del club y una tabla por zona; los logos van sobre ficha blanca en ambos temas */
+.pos-leaders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.pos-leader{position:relative;overflow:hidden;border-radius:6px;padding:14px 16px 18px;background:var(--c1);color:#fff;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px}
+.pos-leader::after{content:"";position:absolute;inset:auto 0 0 0;height:5px;background:var(--c2)}
+.pos-leader .z{font-family:var(--f-display);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.pos-leader .n{font-family:var(--f-display);font-weight:800;font-size:24px;line-height:1.05}
+.pos-leader .rec{text-align:right;font-family:var(--f-display);font-variant-numeric:tabular-nums}
+.pos-leader .rec b{display:block;font-size:30px;font-weight:800;line-height:1}
+.pos-leader .rec span{font-size:13px;letter-spacing:.06em;opacity:.85}
+.pos-leader .pos-logo{width:60px;height:60px;box-shadow:0 0 0 3px var(--c2)}
+.pos-zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:16px}
+.pos-zone{display:flex;flex-direction:column;gap:8px;min-width:0}
+.pos-zone h3{font-family:var(--f-display);font-weight:700;font-size:20px;letter-spacing:.04em;text-transform:uppercase;margin:0}
+.pos-logo{flex:none;width:32px;height:32px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--c1);display:grid;place-items:center}
+.pos-logo img{width:78%;height:78%;object-fit:contain;display:block}
+td.pos-team{display:flex;align-items:center;gap:10px;font-family:var(--f-body);font-weight:500}
+tr.pos-first td{background:color-mix(in srgb,var(--c1) 12%,transparent)}
+tr.pos-first td.pos-team{font-weight:700}
+tr.pos-cut td{border-bottom:2px dashed var(--warn)}
+.pos-strk{display:inline-block;min-width:34px;text-align:center;font-weight:600;padding:0 5px;border-radius:3px}
+.pos-strk.g{color:var(--win);background:var(--ok-bg)}
+.pos-strk.p{color:var(--loss);background:var(--bad-bg)}
+.pos-legend{display:flex;flex-wrap:wrap;gap:4px 16px}
+.pos-legend i{display:inline-block;width:20px;border-top:2px dashed var(--warn);vertical-align:middle;margin-right:6px}
+@media (max-width:480px){.pos-leader{grid-template-columns:auto 1fr}.pos-leader .rec{grid-column:1/-1;text-align:left;display:flex;align-items:baseline;gap:10px}}
 .inline-check{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink)}
 @media (prefers-reduced-motion:no-preference){.btn,nav.tabs button,.seg button{transition:background .12s,opacity .12s}}
 
@@ -1108,6 +1133,15 @@ body.live .record{display:none!important}
     </div>
   </section>
 
+  <section id="v-posiciones" class="view" hidden>
+    <div class="panel">
+      <div class="row spread"><h2>Posiciones</h2><span class="sub" id="posTitle"></span></div>
+      <div class="pos-leaders" id="posLeaders"></div>
+      <div class="pos-zones" id="posZones"></div>
+      <div class="sub pos-legend" id="posLegend"></div>
+    </div>
+  </section>
+
   <section id="v-roster" class="view" hidden>
     <div class="panel">
       <h2>Roster</h2>
@@ -1353,6 +1387,7 @@ body.live .record{display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="/js/calc.js"></script>
+<script src="/js/posiciones.js"></script>
 <script>
 (() => {
 const POS = ['P','C','1B','2B','3B','SS','LF','CF','RF','4J','DH','BE','CE'];
@@ -1948,7 +1983,7 @@ function renderHeader() {
 }
 $('#teamName').addEventListener('change', e => guarded(() => saveTeam(e.target.value.trim() || 'Mi equipo')));
 // 4 grupos arriba y sus secciones abajo (en el celular no caben 9 pestañas)
-const NAV = { juego: [['captura', 'Box score'], ['juegos', 'Juegos']], stats: [['bateo', 'Bateo'], ['pitcheo', 'Pitcheo'], ['fildeo', 'Fildeo']], anal: [['ind', 'Indicadores'], ['proy', 'Proyección']], equipo: [['roster', 'Roster'], ['admin', 'Admin']] };
+const NAV = { juego: [['captura', 'Box score'], ['juegos', 'Juegos'], ['posiciones', 'Posiciones']], stats: [['bateo', 'Bateo'], ['pitcheo', 'Pitcheo'], ['fildeo', 'Fildeo']], anal: [['ind', 'Indicadores'], ['proy', 'Proyección']], equipo: [['roster', 'Roster'], ['admin', 'Admin']] };
 const groupOf = v => Object.keys(NAV).find(g => NAV[g].some(x => x[0] === v)) || 'juego';
 const lastIn = {}; let curView = 'captura';
 function renderSubTabs() {
@@ -5530,6 +5565,19 @@ $$('#admTeamDlg [data-close], #admUserDlg [data-close]').forEach(b => b.addEvent
 $('#admRefresh').addEventListener('click', async () => { await admLoad(); if (admSec === 'ent') visLoad(); if (admSec === 'esp') espLoad(); });
 
 /* ---------- Render global ---------- */
+/* ---------- Posiciones (por ahora la tabla de ejemplo de js/posiciones.js) ---------- */
+function renderPosiciones(P = POS_DEMO) {
+  const vars = t => `--c1:${t.c1};--c2:${t.c2}`;
+  const logo = t => `<span class="pos-logo" style="${vars(t)}"><img src="/img/lmb/${esc(t.ab)}.png" alt="" loading="lazy"></span>`;
+  const jv = x => x ? x.toFixed(1) : '—';
+  const zones = P.zones.map(z => ({ name: z.name, rows: standings(z.teams) }));
+  $('#posTitle').textContent = P.title;
+  $('#posLeaders').innerHTML = zones.map(z => { const t = z.rows[0], s = z.rows[1]; return `<article class="pos-leader" style="${vars(t)}">${logo(t)}<div><div class="z">Líder · ${esc(z.name)}</div><div class="n">${esc(t.name)}</div></div><div class="rec"><b>${t.w}-${t.l}</b><span>${fmtRate(t.pct)}${s ? ` · +${jv(s.jv)} JV` : ''}</span></div></article>`; }).join('');
+  $('#posZones').innerHTML = zones.map(z => `<div class="pos-zone"><h3>${esc(z.name)}</h3><div class="scroll"><table><thead><tr><th>#</th><th class="l">Equipo</th><th>JG</th><th>JP</th><th>PCT</th><th>JV</th><th>ÚLT. 10</th><th>RACHA</th></tr></thead><tbody>${z.rows.map(t => `<tr class="${t.pos === 1 ? 'pos-first' : ''} ${t.pos === P.playoff ? 'pos-cut' : ''}" style="${vars(t)}"><td class="num">${t.pos}</td><td class="l pos-team">${logo(t)}<span>${esc(t.name)}</span></td><td>${t.w}</td><td>${t.l}</td><td>${fmtRate(t.pct)}</td><td>${jv(t.jv)}</td><td>${esc(t.l10 || '—')}</td><td>${t.strk ? `<span class="pos-strk ${t.strk[0] === 'G' ? 'g' : 'p'}">${esc(t.strk)}</span>` : '—'}</td></tr>`).join('')}</tbody></table></div></div>`).join('');
+  $('#posLegend').innerHTML = `<span><i></i>Pasan a playoffs los primeros ${P.playoff} de cada zona</span><span>JV = juegos detrás del líder · G/P = racha ganadora o perdedora</span><span>${esc(P.note)}</span>`;
+}
+renderPosiciones();
+
 function renderAll() {
   renderSeasonSel(); renderHeader(); renderGames(); renderDemoBar(); renderBat(); renderPitStats(); renderFld(); renderInd(); renderProj(); renderRoster();
   if (!draft.id && !noTouched) { draft.no = String(Object.keys(S.games).length + 1); $('#gNo').value = draft.no; }
