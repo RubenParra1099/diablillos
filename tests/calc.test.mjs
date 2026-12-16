@@ -216,3 +216,20 @@ test('rosters de ejemplo: los G-P de los pitchers suman el récord de la tabla y
     c.R[t.ab].bat.forEach(p => assert.ok(p.ab >= p.h && p.h >= p.d + p.t + p.hr, p.n));
   });
 });
+
+test('pizarra: las jugadas cuadran con el marcador y Unión Laguna va ganando y gana', () => {
+  const c = vm.createContext({});
+  vm.runInContext(['../js/posiciones.js', '../js/rosters.js', '../js/pizarra.js'].map(f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join(';\n') + ';this.X = { pzSim, pzLine, pzBox, pzLeadsAfterFirst, PZ_GAMES };', c);
+  const X = c.X;
+  for (let cy = 0; cy < 5; cy++) X.PZ_GAMES.forEach((m, k) => {
+    const g = X.pzSim(k, cy), L = X.pzLine(g, g.ev.length);
+    assert.deepEqual({ ...L.R }, { ...g.final }, `${m} ciclo ${cy}`);
+    assert.notEqual(g.final.A, g.final.H, 'no hay empates');
+    const B = X.pzBox(g, g.ev.length);
+    ['A', 'H'].forEach(s => {
+      assert.equal(B[s].bat.reduce((a, b) => a + b.r, 0), g.final[s], 'carreras anotadas = carreras del equipo');
+      assert.equal(B[s === 'A' ? 'H' : 'A'].pit.reduce((a, p) => a + p.r, 0), g.final[s], 'carreras permitidas por el pitcheo rival');
+    });
+    if (m.includes('UL')) assert.ok(X.pzLeadsAfterFirst(g), 'Unión Laguna va al frente desde la 2ª entrada');
+  });
+});
