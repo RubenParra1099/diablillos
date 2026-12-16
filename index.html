@@ -694,6 +694,7 @@ tr.pos-cut td{border-bottom:2px dashed var(--warn)}
 .club-hero .ch-rec{text-align:right;color:#fff;font-family:var(--f-display);text-shadow:0 2px 8px rgba(0,0,0,.5);font-variant-numeric:tabular-nums}
 .club-hero .ch-rec b{display:block;font-size:clamp(30px,5vw,54px);font-weight:800;line-height:1}
 .club-hero .ch-rec span{font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+html.boot header.board,html.boot main{visibility:hidden}
 body.club .club-hero{display:block}
 body.club .hero,body.club .plat-hero,body.club .brand{display:none}
 body.club header.board{--board:color-mix(in srgb,var(--c1) 80%,#000);--board-2:color-mix(in srgb,var(--c1) 55%,#000);--stripe:var(--c2)}
@@ -903,6 +904,7 @@ body.live .record{display:none!important}
 .cq-al p{margin:0;font-size:13px;border-radius:0 6px 6px 0;padding:8px 10px;border-left:4px solid var(--warn);background:var(--warn-bg)}
 .cq-al p.ok{border-left-color:var(--win);background:var(--ok-bg)}
 </style>
+<script>document.documentElement.classList.add("boot");setTimeout(function(){document.documentElement.classList.remove("boot")},4000);</script>
 <script>try{var t=localStorage.getItem("dugout-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
@@ -1681,9 +1683,11 @@ function applyPlatColors() {
   $('#teamTheme').textContent = `:root{${PLAT_LIGHT}}\n@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){${PLAT_DARK}}}\n:root[data-theme="dark"]{${PLAT_DARK}}`;
   setThemeColor(PLAT_COLORS.primary);
 }
+// Ya se sabe qué encabezado va (plataforma, equipo o club): se deja de ocultar la página
+const bootDone = () => document.documentElement.classList.remove('boot');
 function setPlat(on) {
   document.body.classList.toggle('plat', on);
-  if (on) applyPlatColors();
+  if (on) { applyPlatColors(); bootDone(); }
 }
 async function loadHome() {
   let j;
@@ -1696,7 +1700,7 @@ async function loadHome() {
   me = j.me; markOwner(); homeStats = j.stats || {}; curTeam = null; curTeamObj = null; apiCanEdit = false; SHARES = {};
   setPlat(true); renderAuthUI(); renderHome(); syncPath();
   if (outbox().length) setTimeout(flushOutbox);
-  if (curView !== 'admin' && curView !== 'posiciones') showView('inicio');
+  if (!['admin', 'posiciones', 'posequipo'].includes(curView)) showView('inicio');
   if (me.mustChange && !$('#pwDlg').open) openPwDlg(true);
 }
 function renderHome() {
@@ -1747,7 +1751,7 @@ function filterHome() {
 // Cambiar entre el inicio (/) y un equipo (/aguilas) sin recargar la página
 async function enterRoute() {
   if (!pathSlug()) {
-    homeMode = true; setPlat(true); showView(location.hash === '#posiciones' ? 'posiciones' : 'inicio'); await loadHome(); return;
+    homeMode = true; setPlat(true); showView(['#posiciones', '#posequipo'].includes(location.hash) ? location.hash.slice(1) : 'inicio'); await loadHome(); return;
   }
   saveDraftLocal(); draftCloud(true);
   homeMode = false; setPlat(false); curTeam = null; curTeamObj = null; slugTried = false; syncSince = '';
@@ -1916,7 +1920,7 @@ async function initStore() {
   try { db = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch { db = null; }
   if (!db && !IN_CLAUDE) {
     try {
-      api = true; if (homeMode) { setPlat(true); if (curView !== 'admin' && curView !== 'posiciones') showView('inicio'); } await apiLoad(); startPoll();
+      api = true; if (homeMode) { setPlat(true); if (!['admin', 'posiciones', 'posequipo'].includes(curView)) showView('inicio'); } await apiLoad(); startPoll();
       return;
     } catch (e) {
       if (e.code === 'auth' || e.code === 'setup') { api = true; showAuth(e.code === 'setup' ? 'setup' : 'login'); return; }
@@ -2087,7 +2091,10 @@ function renderSubTabs() {
   const eq = document.querySelector('nav.tabs button[data-g="juego"]'); if (eq) eq.textContent = ro ? 'Juegos' : 'Juego';
 }
 function showView(v) {
-  if (v === 'posequipo' && !peTeam) v = 'posiciones'; // sin club elegido (enlace directo) se queda en la tabla
+  if (v === 'posequipo' && !peTeam) { // al refrescar se recupera el club; sin club (enlace directo) se queda en la tabla
+    let s = ''; try { s = sessionStorage.getItem('bs-club') || ''; } catch {}
+    if (typeof ROSTERS_DEMO !== 'undefined' && ROSTERS_DEMO[s]) { peTeam = s; setTimeout(() => renderPosTeam()); } else v = 'posiciones';
+  }
   if (v !== 'captura' && document.body.classList.contains('fs')) setFs(false);
   curView = v; if (v !== 'inicio') lastIn[groupOf(v)] = v;
   document.body.classList.toggle('club', v === 'posequipo');
@@ -5143,6 +5150,7 @@ function applyBrand(team) {
   if (FONT_CSS[font] && document.fonts && document.fonts.load) document.fonts.load((FONT_CSS[font].startsWith('700') ? '' : '400 ') + '40px ' + FONT_CSS[font].replace(/^700 /, '')).catch(() => {});
   setThemeColor((team && team.colors && team.colors.primary) || '#c8161e');
   applyTeamColors(team && team.colors);
+  bootDone();
 }
 function renderAuthUI() {
   if (!me) return;
@@ -5697,7 +5705,7 @@ function renderClubHero(t, zn) {
     <div class="ch-word">${t.wm ? `<img src="/img/lmb/wm/${esc(t.ab)}.png" alt="${esc(t.name)}">` : `<span class="ch-name font-${esc(t.font || 'modern')}${short.length > 10 ? ' long' : ''}">${esc(short)}</span>`}<div class="ch-sub">${esc(t.name)} · ${t.pos}º ${esc(zn)}</div></div>
     <div class="ch-rec"><b>${t.w}-${t.l}</b><span>${fmtRate(t.pct)} · Racha ${esc(t.strk || '—')}</span></div></div>`;
 }
-function openPosTeam(ab) { peTeam = ab; $('#peQ').value = ''; $('#pePos').value = ''; showView('posequipo'); renderPosTeam(); window.scrollTo(0, 0); }
+function openPosTeam(ab) { peTeam = ab; try { sessionStorage.setItem('bs-club', ab); } catch {} $('#peQ').value = ''; $('#pePos').value = ''; showView('posequipo'); renderPosTeam(); window.scrollTo(0, 0); }
 function renderPosTeam(P = POS_DEMO) {
   const R = ROSTERS_DEMO[peTeam]; if (!R) { showView('posiciones'); return; }
   let t, zn; P.zones.forEach(z => { const r = standings(z.teams).find(x => x.ab === peTeam); if (r) { t = r; zn = z.name; } });
