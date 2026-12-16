@@ -758,6 +758,18 @@ body.club header.board{--board:color-mix(in srgb,var(--c1) 80%,#000);--board-2:c
 .pz-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:14px}
 .pz-box .panel{gap:10px}
 .pz-tx .row{flex-wrap:wrap}
+.pz-tabs{align-self:flex-start}
+.pz-tabs button{font-size:14px;padding:6px 16px}
+.pz-dec{margin:0;font-size:13.5px;font-weight:600}
+.pz-sheetp{gap:8px}
+table.pz-sheet td.slot{min-width:190px;padding:4px 8px}
+table.pz-sheet td.cell{width:58px;height:58px;padding:0}
+.pz-cell svg{display:block;width:56px;height:56px;margin:auto}
+table.pz-sheet td.tot{font-family:var(--f-mono);font-size:12.5px;padding:0 6px;text-align:center}
+table.pz-sheet tfoot td{font-family:var(--f-mono);font-size:12px;text-align:center;background:var(--chip);padding:4px}
+table.pz-sheet tfoot td.ft{text-align:right;padding-right:10px;font-weight:600}
+.pz-today{border:1px solid var(--line);border-top:3px solid #2fb866;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.pz-today .pz-row{grid-template-columns:30px minmax(0,1fr) 34px 46px 40px}
 .pz-multi{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:14px}
 .pz-mp{gap:8px;border-top:4px solid var(--c1)}
 .pz-mph{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
@@ -1304,6 +1316,7 @@ body.live .record{display:none!important}
   <section id="v-posequipo" class="view" hidden>
     <div class="panel">
       <div class="row spread"><button class="btn sm" id="peBack" type="button">← Posiciones</button><span class="sub" id="peSrc"></span></div>
+      <div id="peToday"></div>
       <div class="leaders" id="peLeaders"></div>
       <div class="lp-filters"><input type="search" id="peQ" placeholder="Filtrar jugadores por nombre o número…" aria-label="Filtrar jugadores"><select id="pePos" aria-label="Posición"></select><span class="sub" id="peCount"></span></div>
       <div class="pe-sec"><h3>Bateo</h3><div class="scroll"><table id="peBat"></table></div></div>
@@ -5818,6 +5831,7 @@ function renderPosTeam(P = POS_DEMO) {
   let t, zn; P.zones.forEach(z => { const r = standings(z.teams).find(x => x.ab === peTeam); if (r) { t = r; zn = z.name; } });
   $('#v-posequipo').style.cssText = `--c1:${t.c1};--c2:${t.c2}`;
   renderClubHero(t, zn);
+  $('#peToday').innerHTML = pzToday(peTeam);
   $('#peSrc').textContent = 'Roster: ' + R.src.replace('https://', '');
   const okp = lpFilter($('#peQ').value, $('#pePos').value);
   const bat0 = R.bat.map((p, i) => derive({ ...p, name: p.n, bt: p.bats + '/' + p.thr, kind: 'b', i })), pit0 = R.pit.map((p, i) => ({ ...p, name: p.n, role: PE_ROLE[p.role] || p.role, era: peEra(p), whip: peWhip(p), k9: peK9(p), kind: 'p', i }));
@@ -5893,7 +5907,7 @@ function openLp(key) {
 document.addEventListener('click', e => { const b = e.target.closest('[data-lp]'); if (b) openLp(b.dataset.lp); });
 $('#lpDlg').addEventListener('click', e => { if (e.target === $('#lpDlg')) $('#lpDlg').close(); });
 /* ---------- Pizarra en vivo (js/pizarra.js): los 10 juegos de la jornada, la transmisión de cada juego y la multipantalla ---------- */
-var pzCur, pzLastStep = -1;
+var pzCur, pzLastStep = -1, pzTab = (() => { try { return sessionStorage.getItem('bs-pz-tab') || 'live'; } catch { return 'live'; } })();
 const pzK = ab => Math.max(0, PZ_GAMES.findIndex(m => m.includes(ab)));
 const pzPlayer = (ab, kind, i) => ROSTERS_DEMO[ab][kind === 'p' ? 'pit' : 'bat'][i];
 const pzFollow = () => { try { const a = JSON.parse(localStorage.getItem('bs-pz-follow') || 'null'); if (Array.isArray(a)) return a.filter(k => PZ_GAMES[k]); } catch {} return [0, 1, 2, 3]; };
@@ -5971,13 +5985,101 @@ function pzRenderGame() {
   g.ev.slice(0, st.n).forEach(e => { const key = e.pre.inn + e.pre.half; let gr = groups[groups.length - 1]; if (!gr || gr.key !== key) groups.push(gr = { key, e, items: [] }); gr.items.push(e); });
   const plays = groups.length ? groups.reverse().map(gr => `<div><div class="lv-ihead"><span>${gr.e.pre.half === 'top' ? 'Alta' : 'Baja'} ${gr.e.pre.inn}ª</span><b>Batea ${esc(nm(gr.e.side))}</b></div>${gr.items.slice().reverse().map(e => `<div class="lv-play${e.runs ? ' score' : ''}${e.side === 'A' ? ' them' : ''}"><span class="lv-pn">${e.outs > e.pre.outs ? e.outs + 'º out' : ''}</span><div>${esc(e.txt)}</div><span class="lv-runs">${e.runs ? '+' + e.runs : ''}</span></div>`).join('')}</div>`).join('')
     : '<div class="empty">Por jugarse la primera bola.</div>';
-  // Box score de los dos equipos
-  const box = s => { const t = T[s]; return `<section class="panel"><div class="ph"><h2>${esc(t.name)}</h2></div><div class="scroll"><table><thead><tr><th class="l">Bateador</th><th class="l">Pos</th><th>AB</th><th>C</th><th>H</th><th>CI</th><th>BB</th><th>K</th><th>AVG</th></tr></thead><tbody>${B[s].bat.map(x => { const p = pzPlayer(g[s], 'b', x.i); return `<tr><td class="l name"><button type="button" class="lp-open" data-lp="${esc(g[s])}|b|${x.i}">${esc(pzShort(p.n))}</button></td><td class="l">${esc(p.pos)}</td><td>${x.ab}</td><td>${x.r}</td><td>${x.h}</td><td>${x.rbi}</td><td>${x.bb}</td><td>${x.so}</td><td>${fmtRate(derive({ ...p }).avg)}</td></tr>`; }).join('')}</tbody></table></div>
-    <div class="scroll"><table><thead><tr><th class="l">Lanzador</th><th>IP</th><th>H</th><th>C</th><th>BB</th><th>K</th><th>HR</th></tr></thead><tbody>${B[s].pit.map(x => { const p = pzPlayer(g[s], 'p', x.i); return `<tr><td class="l name"><button type="button" class="lp-open" data-lp="${esc(g[s])}|p|${x.i}">${esc(pzShort(p.n))}</button></td><td>${outsToIp(x.outs)}</td><td>${x.h}</td><td>${x.r}</td><td>${x.bb}</td><td>${x.so}</td><td>${x.hr}</td></tr>`; }).join('')}</tbody></table></div></section>`; };
-  $('#pzGame').innerHTML = `<div class="pz-sw" role="group" aria-label="Cambiar de juego">${sw}</div>${bug}
-    <div class="lv-cols"><div class="lv-left">${moment}${field}${bat}<div class="lv-late">${line}${tx}</div></div><div class="lv-right"><section class="panel lv-playsc"><div class="ph"><h2>Jugadas</h2></div><div class="lv-plays">${plays}</div></section></div></div>
-    <div class="pz-box">${box('A')}${box('H')}</div>`;
-  $('#pzCopy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Enlace copiado: compártelo para transmitir el juego'); } catch { $('#pzLink').select(); } };
+  const tabs = `<div class="lv-seg pz-tabs" role="tablist" aria-label="Vista del juego"><button role="tab" data-pztab="live" aria-pressed="${pzTab !== 'box'}">En vivo</button><button role="tab" data-pztab="box" aria-pressed="${pzTab === 'box'}">Box score</button></div>`;
+  const main = pzTab === 'box' ? pzBoxHTML(k, st, L, line)
+    : `<div class="lv-cols"><div class="lv-left">${moment}${field}${bat}<div class="lv-late">${line}${tx}</div></div><div class="lv-right"><section class="panel lv-playsc"><div class="ph"><h2>Jugadas</h2></div><div class="lv-plays">${plays}</div></section></div></div>`;
+  $('#pzGame').innerHTML = `<div class="pz-sw" role="group" aria-label="Cambiar de juego">${sw}</div>${bug}${tabs}${main}`;
+  if ($('#pzCopy')) $('#pzCopy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Enlace copiado: compártelo para transmitir el juego'); } catch { $('#pzLink').select(); } };
+  if ($('#pzPdf')) $('#pzPdf').onclick = () => pzPdf(k);
+}
+// Pestaña Box score: el resumen del juego y la hoja de anotación de los dos equipos, como la que llena el coach en la app
+function pzBoxHTML(k, st, L, line) {
+  const g = st.g, B = pzBox(g, st.n), T = { A: lpTeam(g.A), H: lpTeam(g.H) }, dec = st.final ? pzDecisions(g) : { A: {}, H: {} };
+  const P = (s, kind, i) => pzPlayer(g[s], kind, i), DEC = { G: 'Ganador', P: 'Perdedor', S: 'Salvamento' };
+  const decTxt = st.final ? ['A', 'H'].flatMap(s => Object.entries(dec[s] || {}).map(([i, d]) => ({ d, t: `${DEC[d]}: ${pzShort(P(s, 'p', +i).n)} (${g[s]})` }))).sort((a, b) => 'GPS'.indexOf(a.d) - 'GPS'.indexOf(b.d)).map(x => x.t).join(' · ') : '';
+  const bat = s => `<div class="scroll"><table><thead><tr><th class="l">${esc(T[s].short)} · bateo</th><th class="l">Pos</th><th>AB</th><th>C</th><th>H</th><th>2B</th><th>3B</th><th>HR</th><th>CI</th><th>BB</th><th>K</th><th>AVG</th></tr></thead><tbody>${B[s].bat.map(x => { const p = P(s, 'b', x.i); return `<tr><td class="l name"><button type="button" class="lp-open" data-lp="${esc(g[s])}|b|${x.i}">${esc(p.n)}</button></td><td class="l">${esc(p.pos)}</td>${[x.ab, x.r, x.h, x.d, x.t, x.hr, x.rbi, x.bb, x.so].map(v => `<td>${v}</td>`).join('')}<td>${fmtRate(derive({ ...p }).avg)}</td></tr>`; }).join('')}</tbody>
+    <tfoot><tr class="tot"><td class="l">Totales</td><td></td>${['ab', 'r', 'h', 'd', 't', 'hr', 'rbi', 'bb', 'so'].map(f => `<td>${B[s].bat.reduce((a, x) => a + x[f], 0)}</td>`).join('')}<td></td></tr></tfoot></table></div>`;
+  const pit = s => `<div class="scroll"><table><thead><tr><th class="l">${esc(T[s].short)} · pitcheo</th><th>IP</th><th>H</th><th>C</th><th>CL</th><th>BB</th><th>K</th><th>HR</th><th>ERA</th></tr></thead><tbody>${B[s].pit.map(x => { const p = P(s, 'p', x.i), d = (dec[s] || {})[x.i]; return `<tr><td class="l name"><button type="button" class="lp-open" data-lp="${esc(g[s])}|p|${x.i}">${esc(p.n)}</button>${d ? ` <span class="chip">${d}</span>` : ''}</td><td>${outsToIp(x.outs)}</td><td>${x.h}</td><td>${x.r}</td><td>${x.r}</td><td>${x.bb}</td><td>${x.so}</td><td>${x.hr}</td><td>${(p.er * 27 / p.outs).toFixed(2)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  // Hoja de anotación: una fila por bateador y una casilla por entrada con el rombo de cada turno
+  const sheet = s => {
+    const sh = pzSheet(g, st.n, s), inns = L.L.A.length, by = i => B[s].bat.find(x => x.i === i) || {};
+    const rows = sh.slots.map((i, si) => { const p = P(s, 'b', i), b = by(i), pa = Object.keys(sh.cells).filter(c => c.startsWith(si + '_')).reduce((a, c) => a + sh.cells[c].length, 0);
+      return `<tr><td class="slotno">${si + 1}</td><td class="slot"><b>${esc(pzShort(p.n))}</b> <span class="sub">#${esc(p.num)} · ${esc(p.pos)}</span></td>${Array.from({ length: inns }, (_, j) => { const arr = sh.cells[si + '_' + (j + 1)] || []; return `<td class="cell"><div class="pz-cell" title="${esc(arr.map(x => x.res + (x.play ? ' ' + x.play : '')).join(' · '))}">${diamondSVG(arr[0], arr.length > 1 ? arr.length - 1 : 0)}</div></td>`; }).join('')}${[pa, b.r || 0, b.h || 0, b.rbi || 0, b.bb || 0, b.so || 0].map(v => `<td class="tot">${v}</td>`).join('')}</tr>`; }).join('');
+    const perInn = f => Array.from({ length: inns }, (_, j) => { const v = L.L[s][j]; return f === 'c' ? `<td>${v === '' ? '' : v}</td>` : `<td>${v === '' || v === 'X' ? '' : g.ev.slice(0, st.n).filter(e => e.side === s && e.pre.inn === j + 1 && ['H1', 'H2', 'H3', 'HR'].includes(e.res)).length}</td>`; }).join('');
+    return `<section class="panel pz-sheetp"><div class="ph"><h2>${esc(T[s].name)} al bat</h2><span class="sub">Hoja de anotación</span></div><div class="scroll"><table class="card pz-sheet"><thead><tr><th>#</th><th style="text-align:left;padding-left:8px">Nombre · Pos</th>${Array.from({ length: inns }, (_, j) => `<th class="inn">${j + 1}</th>`).join('')}<th>VB</th><th>C</th><th>H</th><th>CI</th><th>BB</th><th>K</th></tr></thead><tbody>${rows}</tbody>
+      <tfoot><tr><td colspan="2" class="ft">C · carreras</td>${perInn('c')}<td colspan="6"></td></tr><tr><td colspan="2" class="ft">H · hits</td>${perInn('h')}<td colspan="6"></td></tr></tfoot></table></div></section>`;
+  };
+  return `<div class="row spread"><div><h2 style="margin:0">Box score</h2><span class="sub">${st.final ? 'Final' : 'En vivo · ' + pzInn(L.cur) + ', ' + L.cur.outs + (L.cur.outs === 1 ? ' out' : ' outs')} · se actualiza con cada jugada</span></div><button type="button" class="btn sm primary" id="pzPdf">Descargar PDF</button></div>
+    ${line}${decTxt ? `<p class="pz-dec">${esc(decTxt)}</p>` : ''}
+    <div class="pz-box"><section class="panel">${bat('A')}${pit('A')}</section><section class="panel">${bat('H')}${pit('H')}</section></div>
+    ${sheet('A')}${sheet('H')}`;
+}
+// PDF del box score: pizarra, bateo y pitcheo de los dos equipos, y la hoja de anotación de cada uno
+async function pzPdf(k) {
+  if (!window.jspdf || !window.jspdf.jsPDF) { toast('No se pudo cargar el generador de PDF. Revisa tu conexión y recarga la página.'); return; }
+  const st = pzState(k), g = st.g, L = pzLine(g, st.n), B = pzBox(g, st.n), T = { A: lpTeam(g.A), H: lpTeam(g.H) }, dec = st.final ? pzDecisions(g) : { A: {}, H: {} };
+  const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), C1 = hx(T.H.c1), C2 = hx(T.H.c2), soft = C1.map(v => Math.round(v + (255 - v) * .86));
+  const img = async src => { try { const b = await (await fetch(src)).blob(); return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); } catch { return null; } };
+  const [la, lh] = await Promise.all([img(`/img/lmb/${g.A}.png`), img(`/img/lmb/${g.H}.png`)]);
+  const doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: 'letter' }), W = doc.internal.pageSize.getWidth(), PH = doc.internal.pageSize.getHeight();
+  const oldRed = RED, oldRose = ROSE; RED = C1; ROSE = soft; // pdfDiamond dibuja con los colores del club local
+  try {
+    doc.setFillColor(...C1); doc.rect(0, 0, W, 70, 'F'); doc.setFillColor(...C2); doc.rect(0, 70, W, 5, 'F');
+    [[la, 22], [lh, W - 78]].forEach(([src, x]) => { doc.setFillColor(255, 255, 255); doc.circle(x + 28, 35, 29, 'F'); if (src) try { doc.addImage(src, 'PNG', x + 6, 13, 44, 44); } catch {} });
+    doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(20);
+    doc.text(pdfSafe(`${T.A.name} ${L.R.A} - ${L.R.H} ${T.H.name}`), W / 2, 34, { align: 'center' });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+    doc.text(pdfSafe(`${st.final ? 'Final' : 'En vivo, ' + (L.cur.half === 'top' ? 'alta' : 'baja') + ' de la ' + L.cur.inn + 'a'} · ${PZ_PARK[g.H] || ''} · Liga Mexicana de Beisbol 2026 · Simulacion`), W / 2, 54, { align: 'center' });
+    doc.setTextColor(...INK);
+    const base = { theme: 'grid', margin: { left: 32, right: 32, bottom: 30 }, styles: { fontSize: 8, cellPadding: 2.6, halign: 'center', lineColor: [215, 215, 220], lineWidth: .5, textColor: INK },
+      headStyles: { fillColor: C1, textColor: 255, fontStyle: 'bold' }, footStyles: { fillColor: soft, textColor: INK, fontStyle: 'bold' }, columnStyles: { 0: { halign: 'left' } } };
+    const sec = (t, y) => { if (y > PH - 90) { doc.addPage(); y = 40; } doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(...C1); doc.text(pdfSafe(t).toUpperCase(), 32, y); doc.setDrawColor(...C1); doc.setLineWidth(1); doc.line(32, y + 4, W - 32, y + 4); doc.setTextColor(...INK); return y + 12; };
+    const inns = L.L.A.length;
+    let y = sec('Pizarra', 100);
+    doc.autoTable({ ...base, startY: y, head: [['Equipo', ...Array.from({ length: inns }, (_, i) => String(i + 1)), 'C', 'H', 'E']], body: ['A', 'H'].map(s => [pdfSafe(T[s].name), ...L.L[s].map(v => String(v)), String(L.R[s]), String(L.H[s]), String(L.E[s])]) });
+    y = doc.lastAutoTable.finalY + 10;
+    const DEC = { G: 'Ganador', P: 'Perdedor', S: 'Salvamento' };
+    const dl = ['A', 'H'].flatMap(s => Object.entries(dec[s] || {}).map(([i, d]) => `${DEC[d]}: ${pzPlayer(g[s], 'p', +i).n}`));
+    if (dl.length) { doc.setFontSize(9); doc.text(pdfSafe(dl.join('   ·   ')), 32, y + 4); y += 14; }
+    y += 8;
+    ['A', 'H'].forEach(s => {
+      y = sec(`${T[s].name} · bateo`, y);
+      doc.autoTable({ ...base, startY: y, head: [['Bateador', 'Pos', 'AB', 'C', 'H', '2B', '3B', 'HR', 'CI', 'BB', 'K', 'AVG']],
+        body: B[s].bat.map(x => { const p = pzPlayer(g[s], 'b', x.i); return [pdfSafe(p.n), p.pos, ...[x.ab, x.r, x.h, x.d, x.t, x.hr, x.rbi, x.bb, x.so].map(String), fmtRate(derive({ ...p }).avg)]; }),
+        foot: [['Totales', '', ...['ab', 'r', 'h', 'd', 't', 'hr', 'rbi', 'bb', 'so'].map(f => String(B[s].bat.reduce((a, x) => a + x[f], 0))), '']] });
+      y = doc.lastAutoTable.finalY + 8;
+      doc.autoTable({ ...base, startY: y, head: [['Lanzador', 'IP', 'H', 'C', 'CL', 'BB', 'K', 'HR', 'ERA']],
+        body: B[s].pit.map(x => { const p = pzPlayer(g[s], 'p', x.i), d = (dec[s] || {})[x.i]; return [pdfSafe(p.n + (d ? ` (${d})` : '')), outsToIp(x.outs), ...[x.h, x.r, x.r, x.bb, x.so, x.hr].map(String), (p.er * 27 / p.outs).toFixed(2)]; }) });
+      y = doc.lastAutoTable.finalY + 18;
+    });
+    // Hoja de anotación de cada equipo, en su propia página
+    ['A', 'H'].forEach(s => {
+      doc.addPage(); const sh = pzSheet(g, st.n, s);
+      let yy = sec(`${T[s].name} al bat · hoja de anotacion`, 40);
+      const innW = Math.min(46, (W - 64 - 16 - 130 - 6 * 22) / inns), rowH = Math.min(innW, (PH - yy - 60) / sh.slots.length);
+      const colStyles = { 0: { cellWidth: 16 }, 1: { cellWidth: 130, halign: 'left' } };
+      for (let i = 0; i < inns; i++) colStyles[2 + i] = { cellWidth: innW, minCellHeight: rowH };
+      for (let i = 0; i < 6; i++) colStyles[2 + inns + i] = { cellWidth: 22 };
+      doc.autoTable({ ...base, startY: yy, tableWidth: 'wrap', columnStyles: colStyles, styles: { ...base.styles, valign: 'middle', fontSize: 7.5 },
+        head: [['#', 'Nombre - Pos', ...Array.from({ length: inns }, (_, i) => String(i + 1)), 'VB', 'C', 'H', 'CI', 'BB', 'K']],
+        body: sh.slots.map((i, si) => { const p = pzPlayer(g[s], 'b', i), b = B[s].bat.find(x => x.i === i) || {}, pa = Object.keys(sh.cells).filter(c => c.startsWith(si + '_')).reduce((a, c) => a + sh.cells[c].length, 0);
+          return [String(si + 1), pdfSafe(`${p.n}  ${p.pos}`), ...Array(inns).fill(''), ...[pa, b.r || 0, b.h || 0, b.rbi || 0, b.bb || 0, b.so || 0].map(String)]; }),
+        foot: [[{ content: 'C - carreras', colSpan: 2, styles: { halign: 'right' } }, ...L.L[s].map(v => String(v)), { content: '', colSpan: 6 }]],
+        didDrawCell: d => { if (d.section !== 'body' || d.column.index < 2 || d.column.index >= 2 + inns) return; const arr = sh.cells[d.row.index + '_' + (d.column.index - 1)] || []; pdfDiamond(doc, d.cell.x, d.cell.y, d.cell.width, d.cell.height, arr[0], arr.length > 1 ? arr.length - 1 : 0); } });
+    });
+    const n = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(120, 120, 125); doc.text(pdfSafe(`BoxScore MX · LMB 2026, simulacion con los rosters de lmb.com.mx · Generado el ${today()}`), 32, PH - 16); doc.text(`Pagina ${i} de ${n}`, W - 32, PH - 16, { align: 'right' }); }
+  } finally { RED = oldRed; ROSE = oldRose; }
+  await saveFile(`${g.A}_vs_${g.H}_box_score_${today()}.pdf`, doc.output('arraybuffer'), 'application/pdf');
+}
+// Juego de hoy de un club, arriba de su roster: marcador en vivo y accesos a la transmisión y al box score
+function pzToday(ab) {
+  const k = PZ_GAMES.findIndex(m => m.includes(ab)); if (k < 0) return '';
+  const st = pzState(k), g = st.g, L = pzLine(g, st.n), c = L.cur, T = { A: lpTeam(g.A), H: lpTeam(g.H) };
+  return `<section class="pz-today"><div class="pz-top">${st.final ? '<span class="pz-tag fin">Final</span>' : '<span class="pz-tag"><span class="lv-pulse"></span>Juego de hoy · en vivo</span>'}<span class="sub">${esc(PZ_PARK[g.H] || '')}</span></div>
+    <div class="pz-mid"><div class="pz-rows">${['A', 'H'].map(s => `<div class="pz-row${L.R[s] > L.R[s === 'A' ? 'H' : 'A'] ? ' lead' : ''}">${pzLogo(T[s])}<span class="nm">${esc(T[s].name)}</span><b>${L.R[s]}</b><span>${L.H[s]} H</span><span>${L.E[s]} E</span></div>`).join('')}</div>
+    ${c ? `<div class="pz-st"><b>${pzInn(c)}</b>${pzDots(c.outs)}${pzBases(c.bases)}</div>` : '<div class="pz-st"><b>Final</b></div>'}</div>
+    <div class="row" style="gap:8px;justify-content:flex-end"><button type="button" class="btn sm" data-pzbox="${k}">Box score</button><button type="button" class="btn sm primary" data-pz="${k}">Ver transmisión</button></div></section>`;
 }
 // Multipantalla: varios juegos en vivo a la vez
 function pzRenderMulti() {
@@ -6000,19 +6102,23 @@ function pzRenderHome() {
 }
 function pzRender() {
   if (curView === 'pizarra') pzRenderBoard(); else if (curView === 'pzjuego') pzRenderGame(); else if (curView === 'pzmulti') pzRenderMulti();
+  if (curView === 'posequipo' && $('#peToday')) $('#peToday').innerHTML = pzToday(peTeam);
   pzRenderHome();
 }
-function pzOpen(k) { pzCur = PZ_GAMES[k][1]; try { sessionStorage.setItem('bs-pz', pzCur); } catch {} showView('pzjuego'); window.scrollTo(0, 0); }
+const pzSetTab = t => { pzTab = t; try { sessionStorage.setItem('bs-pz-tab', t); } catch {} };
+function pzOpen(k, tab) { if (tab) pzSetTab(tab); pzCur = PZ_GAMES[k][1]; try { sessionStorage.setItem('bs-pz', pzCur); } catch {} showView('pzjuego'); window.scrollTo(0, 0); }
 // Cada segundo se revisa si ya toca la siguiente jugada (solo con la pantalla a la vista)
 setInterval(() => {
   if (document.visibilityState !== 'visible') return;
   const s = Math.floor(Date.now() / PZ_STEP); if (s === pzLastStep) return; pzLastStep = s;
-  if (['pizarra', 'pzjuego', 'pzmulti', 'inicio'].includes(curView)) pzRender();
+  if (['pizarra', 'pzjuego', 'pzmulti', 'inicio', 'posequipo'].includes(curView)) pzRender();
 }, 1000);
 document.addEventListener('click', e => {
   const f = e.target.closest('[data-pzf]');
   if (f) { e.stopPropagation(); const k = +f.dataset.pzf, a = pzFollow(); pzSetFollow(a.includes(k) ? a.filter(x => x !== k) : [...a, k]); pzRender(); return; }
-  const c = e.target.closest('[data-pz]'); if (c && !e.target.closest('[data-lp]')) pzOpen(+c.dataset.pz);
+  const bx = e.target.closest('[data-pzbox]'); if (bx) { pzOpen(+bx.dataset.pzbox, 'box'); return; }
+  const tb = e.target.closest('[data-pztab]'); if (tb) { pzSetTab(tb.dataset.pztab); pzRenderGame(); return; }
+  const c = e.target.closest('[data-pz]'); if (c && !e.target.closest('[data-lp]')) pzOpen(+c.dataset.pz, c.closest('.pz-card, .pz-today') ? 'live' : '');
 });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.pz-card[data-pz]')) { e.preventDefault(); pzOpen(+e.target.dataset.pz); } });
 $('#pzMultiBtn').addEventListener('click', () => showView('pzmulti'));

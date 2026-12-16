@@ -233,3 +233,19 @@ test('pizarra: las jugadas cuadran con el marcador y Unión Laguna va ganando y 
     if (m.includes('UL')) assert.ok(X.pzLeadsAfterFirst(g), 'Unión Laguna va al frente desde la 2ª entrada');
   });
 });
+
+test('pizarra: la hoja de anotación y las decisiones cuadran con el juego', () => {
+  const c = vm.createContext({});
+  vm.runInContext(['../js/posiciones.js', '../js/rosters.js', '../js/pizarra.js'].map(f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join(';\n') + ';this.X = { pzSim, pzSheet, pzDecisions, pzBox, PZ_GAMES };', c);
+  const X = c.X;
+  for (let cy = 0; cy < 3; cy++) X.PZ_GAMES.forEach((m, k) => {
+    const g = X.pzSim(k, cy), n = g.ev.length;
+    ['A', 'H'].forEach(s => {
+      const pas = Object.values(X.pzSheet(g, n, s).cells).flat();
+      assert.equal(pas.filter(p => p.reach === 4).length, g.final[s], `${m} ${s}: los rombos completos son las carreras`);
+      assert.equal(pas.reduce((a, p) => a + p.rbi, 0), X.pzBox(g, n)[s].bat.reduce((a, b) => a + b.rbi, 0), 'impulsadas de la hoja = box score');
+    });
+    const d = Object.values(X.pzDecisions(g)).flatMap(o => Object.values(o));
+    assert.equal(d.filter(x => x === 'G').length, 1); assert.equal(d.filter(x => x === 'P').length, 1); assert.ok(d.filter(x => x === 'S').length <= 1);
+  });
+});
