@@ -203,3 +203,16 @@ test('posiciones: orden por porcentaje, desempate por ganados y juegos de ventaj
   assert.deepEqual(r.map(x => x.jv), [0, 2, 7, 12]);
   near(r[0].pct, .7); assert.equal(r[3].pos, 4);
 });
+
+test('rosters de ejemplo: los G-P de los pitchers suman el récord de la tabla y la rotación abre los 60 juegos', () => {
+  const c = vm.createContext({});
+  vm.runInContext(['../js/posiciones.js', '../js/rosters.js'].map(f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join(';\n') + ';this.P = POS_DEMO; this.R = ROSTERS_DEMO;', c);
+  const teams = c.P.zones.flatMap(z => z.teams);
+  assert.equal(Object.keys(c.R).length, teams.length);
+  teams.forEach(t => {
+    const pit = c.R[t.ab].pit, sum = k => pit.reduce((a, p) => a + p[k], 0);
+    assert.equal(`${sum('w')}-${sum('l')}`, `${t.w}-${t.l}`, t.ab);
+    assert.equal(sum('gs'), t.w + t.l, t.ab);
+    c.R[t.ab].bat.forEach(p => assert.ok(p.ab >= p.h && p.h >= p.d + p.t + p.hr, p.n));
+  });
+});
