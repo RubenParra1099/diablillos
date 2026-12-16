@@ -1327,7 +1327,7 @@ body.live .record{display:none!important}
 
   <section id="v-pizarra" class="view" hidden>
     <div class="panel">
-      <div class="row spread"><div><h2>Pizarra en vivo</h2><span class="sub" id="pzSub"></span></div><div class="row" style="align-items:center"><button class="btn sm primary" id="pzMultiBtn" type="button">Multipantalla</button><button class="btn sm plat-only" id="pzHome" type="button">Tus equipos</button></div></div>
+      <div class="row spread"><div><h2>Pizarra en vivo</h2><span class="sub" id="pzSub"></span></div><div class="row" style="align-items:center"><button class="btn sm" id="pzPdfBoard" type="button">Pizarra (PDF)</button><button class="btn sm primary" id="pzMultiBtn" type="button">Multipantalla</button><button class="btn sm plat-only" id="pzHome" type="button">Tus equipos</button></div></div>
       <p class="sub" style="margin:0">Toca un juego para verlo en vivo y transmitirlo. Marca con ☆ los que quieras seguir al mismo tiempo en la multipantalla. Liga Mexicana de Beisbol 2026, simulación con los rosters de lmb.com.mx.</p>
       <div class="pz-board" id="pzBoard"></div>
     </div>
@@ -5991,6 +5991,7 @@ function pzRenderGame() {
   $('#pzGame').innerHTML = `<div class="pz-sw" role="group" aria-label="Cambiar de juego">${sw}</div>${bug}${tabs}${main}`;
   if ($('#pzCopy')) $('#pzCopy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Enlace copiado: compártelo para transmitir el juego'); } catch { $('#pzLink').select(); } };
   if ($('#pzPdf')) $('#pzPdf').onclick = () => pzPdf(k);
+  if ($('#pzPdfSheet')) $('#pzPdfSheet').onclick = () => pzPdfSheet(k);
 }
 // Pestaña Box score: el resumen del juego y la hoja de anotación de los dos equipos, como la que llena el coach en la app
 function pzBoxHTML(k, st, L, line) {
@@ -6009,7 +6010,7 @@ function pzBoxHTML(k, st, L, line) {
     return `<section class="panel pz-sheetp"><div class="ph"><h2>${esc(T[s].name)} al bat</h2><span class="sub">Hoja de anotación</span></div><div class="scroll"><table class="card pz-sheet"><thead><tr><th>#</th><th style="text-align:left;padding-left:8px">Nombre · Pos</th>${Array.from({ length: inns }, (_, j) => `<th class="inn">${j + 1}</th>`).join('')}<th>VB</th><th>C</th><th>H</th><th>CI</th><th>BB</th><th>K</th></tr></thead><tbody>${rows}</tbody>
       <tfoot><tr><td colspan="2" class="ft">C · carreras</td>${perInn('c')}<td colspan="6"></td></tr><tr><td colspan="2" class="ft">H · hits</td>${perInn('h')}<td colspan="6"></td></tr></tfoot></table></div></section>`;
   };
-  return `<div class="row spread"><div><h2 style="margin:0">Box score</h2><span class="sub">${st.final ? 'Final' : 'En vivo · ' + pzInn(L.cur) + ', ' + L.cur.outs + (L.cur.outs === 1 ? ' out' : ' outs')} · se actualiza con cada jugada</span></div><button type="button" class="btn sm primary" id="pzPdf">Descargar PDF</button></div>
+  return `<div class="row spread"><div><h2 style="margin:0">Box score</h2><span class="sub">${st.final ? 'Final' : 'En vivo · ' + pzInn(L.cur) + ', ' + L.cur.outs + (L.cur.outs === 1 ? ' out' : ' outs')} · se actualiza con cada jugada</span></div><div class="row" style="gap:6px"><button type="button" class="btn sm" id="pzPdfSheet">Hoja de anotación oficial (PDF)</button><button type="button" class="btn sm primary" id="pzPdf">Box score (PDF)</button></div></div>
     ${line}${decTxt ? `<p class="pz-dec">${esc(decTxt)}</p>` : ''}
     <div class="pz-box"><section class="panel">${bat('A')}${pit('A')}</section><section class="panel">${bat('H')}${pit('H')}</section></div>
     ${sheet('A')}${sheet('H')}`;
@@ -6072,6 +6073,136 @@ async function pzPdf(k) {
   } finally { RED = oldRed; ROSE = oldRose; }
   await saveFile(`${g.A}_vs_${g.H}_box_score_${today()}.pdf`, doc.output('arraybuffer'), 'application/pdf');
 }
+// ---------- PDF: piezas comunes de la pizarra ----------
+const PZ_LOGO = {};
+async function pzLogoData(ab) {
+  if (PZ_LOGO[ab] !== undefined) return PZ_LOGO[ab];
+  try { const b = await (await fetch(`/img/lmb/${ab}.png`)).blob(); PZ_LOGO[ab] = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); }
+  catch { PZ_LOGO[ab] = null; }
+  return PZ_LOGO[ab];
+}
+const pzHex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const pzSoft = c => c.map(v => Math.round(v + (255 - v) * .86));
+// Logo de un club sobre un círculo blanco
+function pzPdfLogo(doc, src, cx, cy, r) { doc.setFillColor(255, 255, 255); doc.circle(cx, cy, r, 'F'); if (src) try { doc.addImage(src, 'PNG', cx - r * .78, cy - r * .78, r * 1.56, r * 1.56); } catch {} }
+function pzPdfFoot(doc, txt) {
+  const n = doc.internal.getNumberOfPages(), W = doc.internal.pageSize.getWidth(), PH = doc.internal.pageSize.getHeight();
+  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(120, 120, 125); doc.text(pdfSafe(txt + ` · Generado el ${today()}`), 32, PH - 16); doc.text(`Pagina ${i} de ${n}`, W - 32, PH - 16, { align: 'right' }); }
+}
+const PZ_LEGEND = 'H1 sencillo · H2 doble · H3 triple · HR jonron · BB base por bolas · BG golpeado · E error · K ponche tirandole · KC ponche cantado · O out · DP doble play · FS fly de sacrificio · Jugada: 6-3 rodado, F8 elevado, L6 linea, 3U sin asistencia, 7/8/9 jardin del hit · (n) numero de out · punto = carrera impulsada · rombo relleno = anoto · +n = otro turno en la entrada · BR robo · AR atrapado robando';
+
+// Hoja de anotación oficial: una página por equipo, a todo lo ancho, con los lanzadores que enfrentó y la firma del anotador
+async function pzPdfSheet(k) {
+  if (!window.jspdf || !window.jspdf.jsPDF) { toast('No se pudo cargar el generador de PDF. Revisa tu conexión y recarga la página.'); return; }
+  const st = pzState(k), g = st.g, L = pzLine(g, st.n), B = pzBox(g, st.n), T = { A: lpTeam(g.A), H: lpTeam(g.H) }, dec = st.final ? pzDecisions(g) : { A: {}, H: {} };
+  const logos = { A: await pzLogoData(g.A), H: await pzLogoData(g.H) };
+  const doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: 'letter' }), W = doc.internal.pageSize.getWidth(), PH = doc.internal.pageSize.getHeight();
+  const inns = L.L.A.length, estado = st.final ? 'Final' : `En vivo, ${L.cur.half === 'top' ? 'alta' : 'baja'} de la ${L.cur.inn}a, ${L.cur.outs} out${L.cur.outs === 1 ? '' : 's'}`;
+  const oldRed = RED, oldRose = ROSE;
+  try {
+    ['A', 'H'].forEach((s, pg) => {
+      if (pg) doc.addPage();
+      const C1 = pzHex(T[s].c1), C2 = pzHex(T[s].c2), soft = pzSoft(C1), o = s === 'A' ? 'H' : 'A';
+      RED = C1; ROSE = soft; // los rombos con los colores del equipo al bat
+      // Encabezado: el equipo al bat, el rival y los datos del juego
+      doc.setFillColor(...C1); doc.rect(0, 0, W, 58, 'F'); doc.setFillColor(...C2); doc.rect(0, 58, W, 4, 'F');
+      pzPdfLogo(doc, logos[s], 46, 29, 24);
+      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('HOJA DE ANOTACION OFICIAL', 80, 20);
+      doc.setFontSize(18); doc.text(pdfSafe(`${T[s].name} al bat`), 80, 41);
+      doc.setFontSize(22); doc.text(`${L.R[s]} - ${L.R[o]}`, W - 32, 30, { align: 'right' });
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text(pdfSafe(`vs ${T[o].name} · ${estado}`), W - 32, 46, { align: 'right' });
+      doc.setTextColor(...INK); doc.setFontSize(8.5);
+      doc.text(pdfSafe(`Liga Mexicana de Beisbol 2026 · Juego ${k + 1} de la jornada · ${today()} · ${PZ_PARK[g.H] || 'Estadio de ' + T.H.name} · ${s === 'A' ? 'Visitante' : 'Local'} · Simulacion con los rosters de lmb.com.mx`), 32, 78);
+      // La hoja: filas altas y casillas grandes para que se lea bien
+      const sh = pzSheet(g, st.n, s), tot = 7, nameW = 150, numW = 18;
+      const innW = Math.min(58, (W - 64 - nameW - numW - tot * 24) / inns), rowH = Math.min(innW, 36); // deja lugar abajo para los lanzadores, la firma y la simbología
+      const colStyles = { 0: { cellWidth: numW }, 1: { cellWidth: nameW, halign: 'left' } };
+      for (let i = 0; i < inns; i++) colStyles[2 + i] = { cellWidth: innW, minCellHeight: rowH };
+      for (let i = 0; i < tot; i++) colStyles[2 + inns + i] = { cellWidth: 24 };
+      const E = { A: L.E.H, H: L.E.A }[s]; // errores que le cometieron al equipo al bat
+      const hitsInn = j => g.ev.slice(0, st.n).filter(e => e.side === s && e.pre.inn === j + 1 && ['H1', 'H2', 'H3', 'HR'].includes(e.res)).length;
+      doc.autoTable({
+        startY: 88, theme: 'grid', margin: { left: 32, right: 32, bottom: 26 }, tableWidth: 'wrap', columnStyles: colStyles, rowPageBreak: 'avoid',
+        styles: { fontSize: 8, cellPadding: 2.4, halign: 'center', valign: 'middle', lineColor: [205, 205, 212], lineWidth: .6, textColor: INK },
+        headStyles: { fillColor: C1, textColor: 255, fontStyle: 'bold' }, footStyles: { fillColor: soft, textColor: INK, fontStyle: 'bold', fontSize: 7.5 },
+        head: [['#', 'Bateador · Pos', ...Array.from({ length: inns }, (_, i) => String(i + 1)), 'VB', 'C', 'H', 'CI', 'BB', 'K', 'BR']],
+        body: sh.slots.map((i, si) => {
+          const p = pzPlayer(g[s], 'b', i), b = B[s].bat.find(x => x.i === i) || {}, cells = Object.keys(sh.cells).filter(c => c.startsWith(si + '_')).map(c => sh.cells[c]).flat();
+          return [String(si + 1), pdfSafe(`#${p.num} ${p.n}\n${p.pos} · batea ${p.bats === 'Z' ? 'zurdo' : 'derecho'}`), ...Array(inns).fill(''), ...[cells.length, b.r || 0, b.h || 0, b.rbi || 0, b.bb || 0, b.so || 0, cells.reduce((a, c) => a + (c.sb || 0), 0)].map(String)];
+        }),
+        foot: [
+          [{ content: 'C - carreras', colSpan: 2, styles: { halign: 'right' } }, ...L.L[s].map(v => String(v)), { content: `Total ${L.R[s]}`, colSpan: tot }],
+          [{ content: 'H - hits', colSpan: 2, styles: { halign: 'right' } }, ...L.L[s].map((v, j) => v === '' || v === 'X' ? '' : String(hitsInn(j))), { content: `Total ${L.H[s]}`, colSpan: tot }],
+          [{ content: `E - errores de ${pdfSafe(T[o].short)}`, colSpan: 2, styles: { halign: 'right' } }, { content: '', colSpan: inns }, { content: `Total ${E}`, colSpan: tot }],
+        ],
+        didDrawCell: d => { if (d.section !== 'body' || d.column.index < 2 || d.column.index >= 2 + inns) return; const arr = sh.cells[d.row.index + '_' + (d.column.index - 1)] || []; pdfDiamond(doc, d.cell.x, d.cell.y, d.cell.width, d.cell.height, arr[0], arr.length > 1 ? arr.length - 1 : 0); },
+      });
+      let y = doc.lastAutoTable.finalY + 12;
+      // Lanzadores del rival que enfrentó este equipo
+      doc.autoTable({
+        startY: y, theme: 'grid', margin: { left: 32, right: W / 2 + 10, bottom: 26 },
+        styles: { fontSize: 7.5, cellPadding: 2, halign: 'center', lineColor: [205, 205, 212], lineWidth: .5, textColor: INK }, headStyles: { fillColor: pzHex(T[o].c1), textColor: 255, fontStyle: 'bold' }, columnStyles: { 0: { halign: 'left' } },
+        head: [[pdfSafe(`Lanzadores de ${T[o].short}`), 'IP', 'H', 'C', 'CL', 'BB', 'K', 'HR', 'Dec']],
+        body: B[o].pit.map(x => { const p = pzPlayer(g[o], 'p', x.i), d = (dec[o] || {})[x.i]; return [pdfSafe(`#${p.num} ${p.n}`), outsToIp(x.outs), ...[x.h, x.r, x.r, x.bb, x.so, x.hr].map(String), d || '']; }),
+      });
+      // Firma del anotador y simbología
+      const x2 = W / 2 + 20;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...INK);
+      y = Math.min(y, PH - 130);
+      doc.text('Anotador oficial:', x2, y + 12); doc.setDrawColor(150); doc.setLineWidth(.6); doc.line(x2 + 72, y + 13, W - 32, y + 13);
+      doc.text('Firma:', x2, y + 34); doc.line(x2 + 72, y + 35, W - 140, y + 35); doc.text('Hora:', W - 132, y + 34); doc.line(W - 108, y + 35, W - 32, y + 35);
+      doc.setFontSize(6.4); doc.setTextColor(110, 110, 115); doc.text(doc.splitTextToSize(PZ_LEGEND, W - 32 - x2).slice(0, 5), x2, y + 50, { lineHeightFactor: 1.25 });
+    });
+    pzPdfFoot(doc, `BoxScore MX · Hoja de anotacion oficial · ${T.A.name} vs ${T.H.name}`);
+  } finally { RED = oldRed; ROSE = oldRose; }
+  await saveFile(`${g.A}_vs_${g.H}_hoja_de_anotacion_${today()}.pdf`, doc.output('arraybuffer'), 'application/pdf');
+}
+
+// Pizarra de la jornada: los 10 juegos con su marcador por entrada, en una hoja
+async function pzPdfBoard() {
+  if (!window.jspdf || !window.jspdf.jsPDF) { toast('No se pudo cargar el generador de PDF. Revisa tu conexión y recarga la página.'); return; }
+  const abs = [...new Set(PZ_GAMES.flat())]; await Promise.all(abs.map(pzLogoData));
+  const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'pt', format: 'letter' }), W = doc.internal.pageSize.getWidth();
+  const UL = pzHex(lpTeam('UL').c1), now = new Date();
+  doc.setFillColor(...UL); doc.rect(0, 0, W, 60, 'F'); doc.setFillColor(...pzHex(lpTeam('UL').c2)); doc.rect(0, 60, W, 4, 'F');
+  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.text('PIZARRA DE LA JORNADA', 32, 32);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.text(pdfSafe(`Liga Mexicana de Beisbol 2026 · ${today()} · corte a las ${now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })} · simulacion`), 32, 50);
+  const live = PZ_GAMES.filter((_, k) => !pzState(k).final).length;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(11); { const f = PZ_GAMES.length - live; doc.text(`${live} en vivo${f ? ` · ${f} ${f === 1 ? 'final' : 'finales'}` : ''}`, W - 32, 38, { align: 'right' }); }
+  doc.setTextColor(...INK);
+  // Dos columnas de cinco juegos; cada juego es una tarjeta con su línea por entrada
+  const colW = (W - 64 - 16) / 2, cardH = 118, top = 80;
+  PZ_GAMES.forEach((m, k) => {
+    const st = pzState(k), g = st.g, L = pzLine(g, st.n), c = L.cur, T = { A: lpTeam(g.A), H: lpTeam(g.H) };
+    const x = 32 + (k % 2) * (colW + 16), y = top + Math.floor(k / 2) * (cardH + 14);
+    const C1 = pzHex(T.H.c1);
+    doc.setDrawColor(210, 210, 216); doc.setLineWidth(.7); doc.roundedRect(x, y, colW, cardH, 5, 5, 'S');
+    doc.setFillColor(...C1); doc.rect(x, y, colW, 3, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(...(st.final ? [110, 110, 115] : [31, 138, 76]));
+    doc.text(st.final ? 'FINAL' : `EN VIVO · ${c.half === 'top' ? 'ALTA' : 'BAJA'} ${c.inn}a · ${c.outs} OUT${c.outs === 1 ? '' : 'S'}`, x + 8, y + 14);
+    doc.setFont('helvetica', 'normal'); doc.setTextColor(110, 110, 115); doc.text(pdfSafe(PZ_PARK[g.H] || ''), x + colW - 8, y + 14, { align: 'right' });
+    doc.setTextColor(...INK);
+    const inns = L.L.A.length;
+    doc.autoTable({
+      startY: y + 20, theme: 'plain', tableWidth: colW - 16, margin: { left: x + 8 },
+      styles: { fontSize: 8, cellPadding: { top: 4, bottom: 4, left: 1.5, right: 1.5 }, halign: 'center', valign: 'middle', textColor: INK },
+      headStyles: { fontSize: 6.5, textColor: [120, 120, 125], fontStyle: 'bold' },
+      columnStyles: { 0: { cellWidth: 22 }, 1: { halign: 'left', cellWidth: 86, fontStyle: 'bold' } },
+      head: [['', '', ...Array.from({ length: inns }, (_, i) => String(i + 1)), 'C', 'H', 'E']],
+      body: ['A', 'H'].map(s => ['', pdfSafe(T[s].short), ...L.L[s].map(v => String(v)), String(L.R[s]), String(L.H[s]), String(L.E[s])]),
+      didParseCell: d => { if (d.section === 'body' && d.column.index === inns + 2) { d.cell.styles.fontStyle = 'bold'; d.cell.styles.fontSize = 11; } if (d.section === 'body' && d.column.index === 1 && L.R[d.row.index ? 'H' : 'A'] > L.R[d.row.index ? 'A' : 'H']) d.cell.styles.textColor = C1; },
+      didDrawCell: d => { if (d.section === 'body' && d.column.index === 0) { const src = PZ_LOGO[g[d.row.index ? 'H' : 'A']]; pzPdfLogo(doc, src, d.cell.x + 10, d.cell.y + d.cell.height / 2, 9); } },
+    });
+    // Debajo: decisiones si ya terminó, o quién batea y quién lanza
+    let nota;
+    if (st.final) { const dd = pzDecisions(g), DEC = { G: 'G', P: 'P', S: 'S' }; nota = ['A', 'H'].flatMap(s => Object.entries(dd[s] || {}).map(([i, d]) => `${DEC[d]}: ${pzShort(pzPlayer(g[s], 'p', +i).n)}`)).join('   '); }
+    else { const bk = c.half === 'top' ? 'A' : 'H', fk = bk === 'A' ? 'H' : 'A'; nota = `Al bat: ${pzShort(pzPlayer(g[bk], 'b', c.bat).n)} (${g[bk]})   Lanza: ${pzShort(pzPlayer(g[fk], 'p', c.pit).n)} (${g[fk]})`; }
+    doc.setFontSize(7.5); doc.setTextColor(90, 90, 95); doc.text(pdfSafe(nota), x + 8, y + cardH - 9);
+    doc.setTextColor(...INK);
+  });
+  pzPdfFoot(doc, 'BoxScore MX · Pizarra de la jornada LMB 2026 (simulacion)');
+  await saveFile(`pizarra_LMB_${today()}.pdf`, doc.output('arraybuffer'), 'application/pdf');
+}
 // Juego de hoy de un club, arriba de su roster: marcador en vivo y accesos a la transmisión y al box score
 function pzToday(ab) {
   const k = PZ_GAMES.findIndex(m => m.includes(ab)); if (k < 0) return '';
@@ -6122,6 +6253,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.pz-card[data-pz]')) { e.preventDefault(); pzOpen(+e.target.dataset.pz); } });
 $('#pzMultiBtn').addEventListener('click', () => showView('pzmulti'));
+$('#pzPdfBoard').addEventListener('click', () => pzPdfBoard());
 $('#pzBack').addEventListener('click', () => showView('pizarra'));
 $('#pzMultiBack').addEventListener('click', () => showView('pizarra'));
 $('#pzHome').addEventListener('click', () => { showView('inicio'); renderHome(); });
