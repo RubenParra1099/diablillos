@@ -11,7 +11,8 @@
     "pg": "8.13.1"
   },
   "scripts": {
-    "test": "node --test tests/calc.test.mjs tests/api.test.mjs"
+    "test": "node --test tests/calc.test.mjs tests/api.test.mjs",
+    "dev": "node tools/dev-server.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.2.17"

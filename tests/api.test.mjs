@@ -266,6 +266,56 @@ ok('con confirmación se borra el equipo y sus jugadores', !r.teams.some(t => t.
 r = await call({ op: 'put', team, col: 'roster', id: 'px', data: { name: 'Reusa id' }, base: null });
 ok('el jugador borrado ya no existe', r.code === 200);
 
+// T1 torneos: juego oficial con anotador asignado y copia a los dos equipos
+r = await call({ op: 'adminTeamSave', name: 'Algodoneros', category: 'LMB' }); const tL = r.id;
+r = await call({ op: 'adminTeamSave', name: 'Sultanes', category: 'LMB' }); const tS = r.id;
+await call({ op: 'put', team: tL, col: 'roster', id: 'ul1', data: { name: 'Nick Torres', num: 10, pos: 'LF' }, base: null });
+await call({ op: 'put', team: tS, col: 'roster', id: 'ms1', data: { name: 'Maikel Franco', num: 65, pos: '3B' }, base: null });
+r = await call({ op: 'adminUserSave', email: 'anotador@x.mx', name: 'Anotador', password: 'temporal123', teams: [] }); const scorer = r.id;
+await call({ op: 'adminUserSave', email: 'coachul@x.mx', name: 'Coach UL', password: 'temporal123', teams: [{ team: tL, role: 'editor' }] });
+r = await call({ op: 'adminTourSave', name: 'Torneo Internacional', category: '12 años', inns: 6, teams: [tL, tS, 'no-existe'] }); const tour = r.id;
+ok('se crea el torneo', r.code === 200 && tour);
+r = await call({ op: 'adminTgameSave', tour, away: tS, home: tS, date: '2027-03-10' });
+ok('un juego necesita dos equipos distintos', r.code === 400 && r.error === 'bad_teams');
+r = await call({ op: 'adminTgameSave', tour, no: '1', away: tS, home: tL, date: '2027-03-10', time: '19:00', park: 'Estadio Revolución', scorer }); const jg = r.id;
+ok('se programa el juego con su anotador', r.code === 200 && jg);
+r = await call({ op: 'tourList' });
+ok('el torneo trae sus equipos válidos y el juego', r.tours[0].games[0].date === '2027-03-10' && r.tours[0].games[0].time === '19:00' && r.tours.length === 1 && r.tours[0].teams.join() === [tL, tS].join() && r.tours[0].inns === 6 && r.tours[0].games[0].scorerName === 'Anotador' && r.teams[tL].name === 'Algodoneros');
+await call({ op: 'login', email: 'coachul@x.mx', password: 'temporal123' }, {}, { ip: '10.0.5.1' });
+r = await call({ op: 'tourList' });
+ok('el coach ve el torneo de su equipo, pero no lo anota', r.tours.length === 1 && r.tours[0].games[0].mine === false);
+r = await call({ op: 'tgameOpen', id: jg });
+ok('quien no es el anotador asignado no puede capturar', r.code === 403);
+await call({ op: 'login', email: 'anotador@x.mx', password: 'temporal123' }, {}, { ip: '10.0.5.2' });
+r = await call({ op: 'tourList' });
+ok('el anotador ve el torneo donde tiene juegos', r.tours.length === 1 && r.tours[0].games[0].mine === true);
+r = await call({ op: 'tgameOpen', id: jg });
+ok('el anotador abre el juego con los rosters de los dos equipos', r.code === 200 && r.rosters[tL].ul1.name === 'Nick Torres' && r.rosters[tS].ms1.name === 'Maikel Franco' && r.tour.inns === 6);
+r = await call({ op: 'tgamePut', id: jg, draft: { cells: { '0_1': [{ res: 'HR' }] } }, line: { R: { A: 0, H: 1 }, inn: 1 } });
+r = await call({ op: 'tourList' });
+ok('el avance deja el juego en vivo con su marcador', r.tours[0].games[0].status === 'live' && r.tours[0].games[0].line.R.H === 1);
+const doc = side => ({ date: '2027-03-10', opp: side === 'home' ? 'Sultanes' : 'Algodoneros', us: side === 'home' ? ['1'] : ['0'], them: side === 'home' ? ['0'] : ['1'], lines: [], pit: [] });
+r = await call({ op: 'tgameFinal', id: jg, draft: { cells: {} }, line: { R: { A: 0, H: 1 } }, docs: { home: doc('home'), away: doc('away') } });
+ok('el anotador cierra el juego', r.code === 200);
+await call({ op: 'login', email: 'coachul@x.mx', password: 'temporal123' }, {}, { ip: '10.0.5.3' });
+r = await call(null, { team: tL });
+const og = r.games[jg + '_h'];
+ok('el local recibe su copia oficial', og && og.official.side === 'h' && og.official.tour === tour && og.opp === 'Sultanes' && og._by === 'Anotador');
+r = await call({ op: 'put', team: tL, col: 'games', id: jg + '_h', data: { ...og, notes: 'cambio' }, force: true });
+ok('el coach no puede cambiar el juego oficial', r.code === 403 && r.error === 'official');
+r = await call({ op: 'del', team: tL, col: 'games', id: jg + '_h' });
+ok('ni borrarlo', r.code === 403);
+await call({ op: 'login', email: 'coach@x.mx', password: 'secreta123' }, {}, { ip: '10.0.5.4' });
+r = await call(null, { team: tS });
+ok('el visitante recibe su copia desde su lado', r.games[jg + '_a'] && r.games[jg + '_a'].us[0] === '0' && r.games[jg + '_a'].official.side === 'a');
+r = await call({ op: 'tourList' });
+ok('el juego queda como final', r.tours[0].games[0].status === 'final');
+r = await call({ op: 'adminTgameSave', id: jg, tour, away: tL, home: tS, date: '2027-03-10', scorer });
+ok('un juego ya jugado no cambia de equipos', r.code === 400 && r.error === 'started');
+r = await call({ op: 'adminTourDelete', id: tour });
+r = await call(null, { team: tS });
+ok('al borrar el torneo se van sus copias oficiales', !r.games[jg + '_a']);
+
 // R4 límite de intentos
 await call({ op: 'logout' });
 for (let i = 0; i < 10; i++) { r = await call({ op: 'login', email: 'coach@x.mx', password: 'mala' + i }, {}, { ip: '10.0.0.' + (i + 2) }); }

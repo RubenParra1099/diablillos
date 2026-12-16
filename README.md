@@ -37,6 +37,18 @@ El selector **Temporada** del encabezado filtra todos los módulos por año (o "
 - **Ficha del jugador**: números, **en qué terminan sus turnos** (hits, bases por bolas, sacrificios, outs y ponches, y cómo se reparten sus hits), **tendencias** comparadas con el equipo (racha, poder, ponches, ojo, velocidad, dirección y situación; en el enlace para papás no salen las de "atención"), **tipo de batazo** (rodados, elevados y líneas, sacado de la jugada anotada), **calidad del contacto** (% de contacto fuerte, turnos de calidad, AVG según el contacto y turnos de calidad por juego; desde 8 batazos marcados), **evolución** (últimos 3 juegos), **metas**, **por situación**, **mapa de batazos**, juego por juego, tarjetas y **enlace para papás**.
 - **Tarjetas**: cumpleaños (jugador, papás, redes), MVP (portada, marcador, medalla) y **tarjeta de temporada** del jugador (AVG, OBP, SLG, OPS y lo destacado; temporada y últimos 5 juegos), en imagen o PDF. La de temporada sale desde la ficha, el Roster y el enlace para papás.
 
+## Torneos: juegos oficiales
+
+Módulo **Torneos** en el inicio de la plataforma. Un juego oficial es de dos equipos de la plataforma, lo captura un **anotador oficial asignado** y tiene un solo box score.
+
+- **Administración** (solo administradores): *Nuevo torneo* (nombre, categoría, entradas por juego, modalidad y equipos participantes) y *Programar juego* (número, fecha, hora, estadio, visitante, local y anotador oficial, que puede ser cualquier usuario activo, aunque no sea coach de ningún equipo).
+- **Quién ve qué**: el administrador y el supervisor ven todos los torneos; los demás, los torneos de sus equipos y los que tienen juegos por anotar. Solo el anotador asignado (y el administrador) puede capturar un juego.
+- **Captura**: el anotador usa la hoja de siempre. El local es "tu equipo" con su roster; en la hoja del visitante elige a cada bateador del roster real del otro equipo, y en **Lanzadores del visitante** pone quién lanzó y desde qué entrada (su IP, H, C, BB, K y HR salen de la hoja del local al bat). El avance se sube solo cada pocos segundos y el torneo muestra el juego **en vivo** con su marcador.
+- **Cerrar juego oficial**: se arma el box score de cada equipo desde su lado (bateo, pitcheo, hoja de anotación de los dos, marcador por entrada, desempate) y se guarda en los juegos de los dos equipos (`<juego>_h` y `<juego>_a`). Cuentan en su temporada, estadísticas, fichas, MVP y PDF como cualquier juego, con la etiqueta **Oficial**. Los coaches no los pueden editar ni borrar (el servidor lo rechaza); el anotador los corrige con **Corregir** y se actualizan los dos.
+- Borrar un juego o un torneo borra también sus copias en los equipos.
+- En el servidor: tablas `bs_tours` y `bs_tgames`; operaciones `tourList`, `tgameOpen`, `tgamePut`, `tgameFinal` y, para el administrador, `adminTourSave`, `adminTourDelete`, `adminTgameSave`, `adminTgameDelete`.
+- **Probar en local**: `npm run dev` levanta la app con su API sobre un Postgres en memoria y datos de ejemplo (tres equipos de la LMB con sus rosters, un torneo y dos juegos). Entra con `admin@x.mx` o `anotador@x.mx`, contraseña `secreta123`.
+
 ## Torneo Mazatlán (Pre-iniciación 5-6 años)
 
 Modalidad **Torneo Mazatlán** en el Box score (y como modalidad por defecto del equipo en Admin). Sigue las reglas y los criterios de desempate del torneo:

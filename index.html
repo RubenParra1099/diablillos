@@ -790,6 +790,20 @@ table.pz-sheet tfoot td.ft{text-align:right;padding-right:10px;font-weight:600}
 .vs-c .pz-dots i{border-color:rgba(255,255,255,.8)}
 .vs-c .pz-dots i.on{background:#ffd23f;border-color:#ffd23f}
 @media (max-width:560px){.ch-in.ch-vs{grid-template-columns:1fr auto 1fr}.vs-n{display:none}.vs-t:last-child{flex-direction:row-reverse}}
+/* Torneos y captura oficial */
+.tr-card{gap:12px}
+.tr-teams{display:flex;flex-wrap:wrap;gap:6px}
+.tr-teams .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 8px}
+.tr-logo{width:20px;height:20px;border-radius:50%;object-fit:contain;background:#fff;flex:none;display:inline-grid;place-items:center;vertical-align:middle}
+.tr-logo.ini{background:var(--chip);color:var(--muted);font:700 11px var(--f-display)}
+.tr-vs{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600}
+.tr-acts{display:inline-flex;gap:6px}
+.tr-live{color:#1f8a4c;display:inline-flex;align-items:center;gap:5px}
+.tr-form{border:1px solid var(--line-strong);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.tr-form h3{margin:0}
+.tr-pick{display:flex;flex-wrap:wrap;gap:6px 16px}
+.off-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px;border:1px solid var(--line-strong);border-left:4px solid #2fb866;border-radius:6px;padding:10px 14px;background:var(--bg)}
+body.off-cap #btnNewGame,body.off-cap #btnSave,body.off-cap #btnLive{display:none!important}
 .home-mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
 .home-mod{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .home-mod:hover{border-color:var(--line-strong);background:var(--hover)}
@@ -1044,6 +1058,7 @@ body.live .record{display:none!important}
 
   <section id="v-captura" class="view">
     <div class="panel">
+      <div class="off-bar" id="offBar" hidden></div>
       <div class="row spread cap-bar">
         <h2 id="capTitle">Nuevo box score</h2>
         <div class="row">
@@ -1110,6 +1125,11 @@ body.live .record{display:none!important}
         <div class="pit-warn" id="pitWarn" hidden></div>
       </div>
       <div class="decision" id="decBox"></div></div>
+      <div id="opitWrap" hidden>
+        <div class="row spread" style="margin-bottom:8px"><h3 id="opitTitle">Lanzadores del visitante</h3><button class="btn sm" id="btnAddOpit" type="button">+ Lanzador</button></div>
+        <div class="scroll"><table class="mini" id="opitTbl"></table></div>
+        <p class="hint" style="margin-top:6px">"Entró" es la entrada en que empezó a lanzar. IP, H, C, BB, K y HR se calculan desde la hoja del local al bat; escribe CL (si lo dejas vacío es igual a C) y los lanzamientos.</p>
+      </div>
 
       <div>
         <h3 style="margin-bottom:8px">Defensiva</h3>
@@ -1346,6 +1366,14 @@ body.live .record{display:none!important}
       <div class="pz-sw" id="pzPick" role="group" aria-label="Juegos en la multipantalla"></div>
       <div class="pz-multi" id="pzMulti"></div>
     </div>
+  </section>
+
+  <section id="v-torneos" class="view" hidden>
+    <div class="panel">
+      <div class="row spread"><div><h2>Torneos</h2><span class="sub">Juegos oficiales: dos equipos, un anotador asignado y un solo box score para los dos.</span></div><div class="row"><button class="btn sm plat-only" id="trHome" type="button">Tus equipos</button><button class="btn sm primary" id="trNew" type="button" hidden>Nuevo torneo</button></div></div>
+      <div id="trTop"></div>
+    </div>
+    <div id="trBody" style="display:flex;flex-direction:column;gap:16px;margin-top:16px"></div>
   </section>
 
   <section id="v-roster" class="view" hidden>
@@ -1816,7 +1844,7 @@ async function loadHome() {
   me = j.me; markOwner(); homeStats = j.stats || {}; curTeam = null; curTeamObj = null; apiCanEdit = false; SHARES = {};
   setPlat(true); renderAuthUI(); renderHome(); syncPath();
   if (outbox().length) setTimeout(flushOutbox);
-  if (!['admin', 'posiciones', 'posequipo', 'pizarra', 'pzjuego', 'pzmulti'].includes(curView)) showView('inicio');
+  if (!['admin', 'posiciones', 'posequipo', 'pizarra', 'pzjuego', 'pzmulti', 'torneos'].includes(curView) && !(curView === 'captura' && offOn())) showView('inicio');
   if (me.mustChange && !$('#pwDlg').open) openPwDlg(true);
 }
 function renderHome() {
@@ -1856,7 +1884,7 @@ function renderHome() {
   $('#homeTeams').innerHTML = (me.isAdmin || me.isSupervisor) && mine.length && rest.length
     ? `<div class="home-grp">Mis equipos</div>${grid(mine)}<div class="home-grp">Todos los demás</div>${grid(rest)}` : teams.length ? grid(teams) : empty;
   $$('#homeTeams [data-plate]').forEach(b => { const t = teams.find(t => t.id === b.dataset.plate), nm = b.querySelector('.tp-name'); paintPlate(b, nm || document.createElement('span'), t); });
-  filterHome();
+  filterHome(); tourHomeCard();
 }
 // Buscador del inicio: oculta las tarjetas que no coinciden (y el grupo si se queda vacío)
 function filterHome() {
@@ -1867,7 +1895,7 @@ function filterHome() {
 // Cambiar entre el inicio (/) y un equipo (/aguilas) sin recargar la página
 async function enterRoute() {
   if (!pathSlug()) {
-    homeMode = true; setPlat(true); showView(pzFromHash() || (['#posiciones', '#posequipo', '#pizarra', '#pzmulti'].includes(location.hash) ? location.hash.slice(1) : 'inicio')); await loadHome(); return;
+    homeMode = true; setPlat(true); showView(pzFromHash() || (['#posiciones', '#posequipo', '#pizarra', '#pzmulti', '#torneos'].includes(location.hash) ? location.hash.slice(1) : 'inicio')); await loadHome(); return;
   }
   saveDraftLocal(); draftCloud(true);
   homeMode = false; setPlat(false); curTeam = null; curTeamObj = null; slugTried = false; syncSince = '';
@@ -1959,7 +1987,7 @@ async function saveTeam(name) {
 }
 // El box score en curso se guarda en el teléfono en cada cambio y una copia en la nube cada pocos segundos.
 // Al volver (recarga, se cerró el navegador, otro teléfono o se borraron los datos) se recupera solo.
-const draftKey = () => 'bs-draft:' + (curTeam || 'local'), DONEK = t => 'bs-draft-done:' + (t || '');
+const draftKey = () => 'bs-draft:' + (draft && draft.official ? 'off:' + draft.official.gid : (curTeam || 'local')), DONEK = t => 'bs-draft-done:' + (t || '');
 const draftHasContent = d => !!(d && (Object.keys(d.cells || {}).length || Object.keys(d.ocells || {}).length || (d.pit || []).some(p => p.pid) || String(d.opp || '').trim() || (d.slots || []).some(x => x.pid)));
 let draftSaved = '', draftSavedKey = '', draftChecked = '', draftAt = 0, draftBase = '', cloudDraft = null, cloudKnown = null, cloudSent = '', cloudTeam = null, cloudBusy = false, cloudLast = 0;
 // Si el teléfono se queda sin espacio, se liberan las copias de otros equipos (se vuelven a descargar)
@@ -2022,9 +2050,9 @@ $('#draftNo').addEventListener('click', () => {
   if (!confirm('¿Descartar este box score? Se borra del teléfono y de la nube y no se puede recuperar.')) return;
   $('#draftBar').hidden = true; draftDrop(); noTouched = false; draft = blankDraft(); side = 'us'; draft.no = String(Object.keys(S.games).length + 1); markDraftClean(); syncMetaInputs(); renderSheet();
 });
-let draftT; const draftSoon = () => { clearTimeout(draftT); draftT = setTimeout(() => { saveDraftLocal(); draftCloud(); livePush(); }, 500); };
+let draftT; const draftSoon = () => { clearTimeout(draftT); draftT = setTimeout(() => { saveDraftLocal(); draftCloud(); livePush(); offPush(); }, 500); };
 ['input', 'change', 'click'].forEach(ev => document.addEventListener(ev, draftSoon, true));
-setInterval(() => { saveDraftLocal(); draftCloud(); livePush(); }, 4000);
+setInterval(() => { saveDraftLocal(); draftCloud(); livePush(); offPush(); }, 4000);
 addEventListener('pagehide', () => { saveDraftLocal(); draftCloud(true); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { saveDraftLocal(); draftCloud(true); } });
 // Pide al navegador que no borre los datos de la app cuando falta espacio
@@ -2036,7 +2064,7 @@ async function initStore() {
   try { db = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch { db = null; }
   if (!db && !IN_CLAUDE) {
     try {
-      api = true; if (homeMode) { setPlat(true); if (!['admin', 'posiciones', 'posequipo', 'pizarra', 'pzjuego', 'pzmulti'].includes(curView)) showView('inicio'); } await apiLoad(); startPoll();
+      api = true; if (homeMode) { setPlat(true); if (!['admin', 'posiciones', 'posequipo', 'pizarra', 'pzjuego', 'pzmulti', 'torneos'].includes(curView) && !(curView === 'captura' && offOn())) showView('inicio'); } await apiLoad(); startPoll();
       return;
     } catch (e) {
       if (e.code === 'auth' || e.code === 'setup') { api = true; showAuth(e.code === 'setup' ? 'setup' : 'login'); return; }
@@ -2224,6 +2252,7 @@ function showView(v) {
   if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
   if (v === 'admin' && typeof admLoad === 'function') admLoad();
   if (['pizarra', 'pzjuego', 'pzmulti'].includes(v)) setTimeout(() => pzRender());
+  if (v === 'torneos') setTimeout(() => renderTorneos());
 }
 document.querySelectorAll('nav.tabs button[data-g]').forEach(b => b.addEventListener('click', () => { const g = b.dataset.g, ro = document.body.classList.contains('ro'); showView(lastIn[g] || (g === 'juego' && ro ? 'juegos' : NAV[g][0][0])); }));
 $('#subTabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) showView(b.dataset.v); });
@@ -2249,9 +2278,9 @@ function syncMetaInputs() {
   syncMode();
   $('#gNo').value = draft.no; $('#gLiga').value = draft.liga; $('#gDate').value = draft.date; $('#gOpp').value = draft.opp;
   $('#gHA').value = draft.ha; $('#gInns').value = draft.inns; $('#gNotes').value = draft.notes;
-  $('#capTitle').textContent = draft.id ? 'Editando box score' : 'Nuevo box score';
+  $('#capTitle').textContent = offOn() ? 'Juego oficial' : draft.id ? 'Editando box score' : 'Nuevo box score';
   $('#btnSave').textContent = draft.id ? 'Guardar cambios' : 'Guardar juego';
-  renderClubs(); renderLiveBtn();
+  renderClubs(); renderLiveBtn(); renderOffBar();
 }
 const META = { gNo: 'no', gLiga: 'liga', gDate: 'date', gOpp: 'opp', gHA: 'ha', gNotes: 'notes' };
 Object.keys(META).forEach(id => $('#' + id).addEventListener('input', e => { if (id === 'gNo') noTouched = true; draft[META[id]] = e.target.value; renderClubs(); if (id === 'gOpp' || id === 'gHA') { renderLine(); renderChecks(); renderSideTabs(); } }));
@@ -2298,10 +2327,11 @@ function renderSideTabs() {
   const n = c => Object.values(c).reduce((a, arr) => a + arr.length, 0);
   $('#sideTabs').innerHTML = `<button type="button" data-side="us" aria-pressed="${side === 'us'}">${esc(S.team)} al bat · ${n(draft.cells)}</button><button type="button" data-side="them" aria-pressed="${side === 'them'}">${esc(draft.opp || 'Rival')} al bat · ${n(draft.ocells)}</button>`;
   $('#btnFillLineup').hidden = side !== 'us';
-  $('#sideHint').textContent = side === 'us' ? 'Anota los turnos de tu equipo. Sus estadísticas se acumulan en la temporada.' : 'Anota los turnos del rival (solo para este juego). Con esta hoja se calculan solas la pizarra del rival y la línea de tus lanzadores.';
+  $('#sideHint').textContent = offOn() ? (side === 'us' ? `Anota los turnos de ${S.team} (local) con su roster.` : `Anota los turnos de ${draft.opp} (visitante) con su roster. Cuentan en las estadísticas de su equipo igual que las del local.`) : side === 'us' ? 'Anota los turnos de tu equipo. Sus estadísticas se acumulan en la temporada.' : 'Anota los turnos del rival (solo para este juego). Con esta hoja se calculan solas la pizarra del rival y la línea de tus lanzadores.';
 }
 $('#sideTabs').addEventListener('click', e => { const b = e.target.closest('button[data-side]'); if (!b) return; side = b.dataset.side; renderSheet(); });
 function slotCellHTML(s, si) {
+  if (side === 'them' && offOn()) return offSlotHTML(s, si);
   if (side === 'us') return `<div class="slot-line"><span class="plw"><span class="pll">${s.pid ? esc((pNum(s.pid) !== '' ? pNum(s.pid) + ' ' : '') + pName(s.pid)) : '<span class="ph">— jugador —</span>'}</span><select class="pl" data-f="pid" aria-label="Bateador ${si + 1}">${playerOpts(s.pid)}</select></span><select class="ps" data-f="pos" aria-label="Posición">${posOpts(s.pos)}</select>${s.sub ? '' : `<button type="button" class="icon-btn" data-act="addsub" title="Agregar sustituto" aria-label="Agregar sustituto">⇄</button>`}</div>
       ${s.sub ? `<div class="slot-line sub">↳<span class="plw"><span class="pll">${s.sub.pid ? esc((pNum(s.sub.pid) !== '' ? pNum(s.sub.pid) + ' ' : '') + pName(s.sub.pid)) : '<span class="ph">— sustituto —</span>'}</span><select class="pl" data-f="subpid" aria-label="Sustituto">${playerOpts(s.sub.pid, '— sustituto —')}</select></span><select class="ps" data-f="subpos" aria-label="Posición del sustituto">${posOpts(s.sub.pos)}</select>desde<input class="from" data-f="subfrom" inputmode="numeric" value="${esc(s.sub.from)}" aria-label="Entra en la entrada"><button type="button" class="icon-btn" data-act="rmsub" aria-label="Quitar sustituto">✕</button></div>` : ''}`;
   return `<div class="slot-line"><input class="onum" data-f="num" value="${esc(s.num)}" placeholder="#" aria-label="Número del bateador ${si + 1}"><textarea class="oname" data-f="name" rows="2" placeholder="Nombre" aria-label="Nombre del bateador ${si + 1}">${esc(s.name)}</textarea><select class="ps" data-f="pos" aria-label="Posición">${posOpts(s.pos)}</select>${s.sub ? '' : `<button type="button" class="icon-btn" data-act="addsub" title="Agregar sustituto" aria-label="Agregar sustituto">⇄</button>`}</div>
@@ -2351,6 +2381,8 @@ $('#card').addEventListener('change', e => {
   else if (f === 'subpid') { s.sub.pid = el.value; if (!s.sub.pos && S.roster[el.value]) s.sub.pos = S.roster[el.value].pos; }
   else if (f === 'subpos') s.sub.pos = el.value;
   else if (f === 'subfrom') s.sub.from = String(num(el.value) || '');
+  else if (f === 'opid') offPick(s, el.value);
+  else if (f === 'osubpid') offPick(s.sub, el.value);
   else return;
   renderSheet();
 });
@@ -2482,6 +2514,7 @@ const themArr = (od = deriveOpp()) => od.anyCell ? od.us : draft.them;
 function blankPit(pid = '') { const p = { pid, ip: '', dec: '', from: '' }; PITK.forEach(k => p[k] = ''); return p; }
 $('#btnAddPit').addEventListener('click', () => { draft.pit.push(blankPit()); renderPit(); renderFldTbl(); });
 function renderPit() {
+  renderOpit();
   if (!draft.pit.length) { $('#pitTbl').innerHTML = '<tbody><tr><td class="l" style="padding:14px;font-family:var(--f-body);color:var(--muted)">Agrega a los lanzadores que trabajaron, en el orden en que entraron.</td></tr></tbody>'; renderDecision(); return; }
   const od = deriveOpp(), eff = effPit(od), auto = od.anyCell;
   let h = '<thead><tr><th class="l">Lanzador</th><th title="Entrada en que entró">Entró</th><th>IP</th>' + PIT.map(([, l]) => `<th>${l}</th>`).join('') + '<th class="l">Decisión</th><th></th></tr></thead><tbody>';
@@ -2659,15 +2692,11 @@ function buildOppLines(od) {
     BATK.forEach(k => l[k] = num(b[k])); return l;
   });
 }
-$('#btnSave').addEventListener('click', () => {
-  const der = deriveSheet(draft), od = deriveOpp();
-  if (closedMode(draft.mode) || (draft.id && S.games[draft.id] && closedMode(gameMode(S.games[draft.id])))) { toast('Este torneo ya se cerró: sus juegos son de solo lectura.'); return; }
-  if (!der.anyCell && !draft.legacy) { toast('Anota al menos un turno de tu equipo antes de guardar.'); return; }
-  if (!draft.date) { toast('Pon la fecha del juego.'); return; }
-  if (!od.anyCell && draft.pit.some(p => isNaN(ipToOuts(p.ip)))) { toast('Corrige el IP de los lanzadores (ej. 5.2).'); return; }
-  const id = draft.id || uid('g'), pt = pitTotals(od);
-  const usArr = der.anyCell ? der.us : ((S.games[id] && S.games[id].us) || der.us);
-  const data = {
+// El documento de un juego a partir de la hoja en pantalla (prev: la versión guardada, por si es de la versión anterior)
+function buildGameDoc(der, od, prev) {
+  const pt = pitTotals(od);
+  const usArr = der.anyCell ? der.us : ((prev && prev.us) || der.us);
+  return {
     no: String(draft.no).trim(), liga: draft.liga.trim(), date: draft.date, opp: draft.opp.trim() || 'Rival', ha: draft.ha, inns: draft.inns, notes: draft.notes.trim(),
     us: usArr, them: themArr(od).map(String), themH: od.anyCell ? od.hits : pt.h, themE: num(draft.themE),
     sheet: { slots: draft.slots.map(s => ({ pid: s.pid, pos: s.pos, sub: s.sub ? { pid: s.sub.pid, pos: s.sub.pos, from: String(s.sub.from || '') } : null })), cells: draft.cells },
@@ -2677,6 +2706,14 @@ $('#btnSave').addEventListener('click', () => {
     pit: effPit(od).filter(p => p.pid).map(p => { const o = { pid: p.pid, from: String(p.from || ''), outs: isNaN(p.outs) ? 0 : p.outs, dec: p.dec }; PITK.forEach(k => o[k] = num(p[k])); return o; }),
     lines: buildLines(der),
   };
+}
+$('#btnSave').addEventListener('click', () => {
+  const der = deriveSheet(draft), od = deriveOpp();
+  if (closedMode(draft.mode) || (draft.id && S.games[draft.id] && closedMode(gameMode(S.games[draft.id])))) { toast('Este torneo ya se cerró: sus juegos son de solo lectura.'); return; }
+  if (!der.anyCell && !draft.legacy) { toast('Anota al menos un turno de tu equipo antes de guardar.'); return; }
+  if (!draft.date) { toast('Pon la fecha del juego.'); return; }
+  if (!od.anyCell && draft.pit.some(p => isNaN(ipToOuts(p.ip)))) { toast('Corrige el IP de los lanzadores (ej. 5.2).'); return; }
+  const id = draft.id || uid('g'), data = buildGameDoc(der, od, S.games[id]);
   guarded(async () => { await put('games', id, data); draftDrop(); await liveFinal(); noTouched = false; draft = blankDraft(); side = 'us'; draft.no = String(Object.keys(S.games).length + 1); markDraftClean(); $('#draftBar').hidden = true; syncMetaInputs(); renderSheet(); showView('juegos'); }, 'Juego guardado');
 });
 
@@ -2693,7 +2730,7 @@ function renderGames() {
     return `<div class="game"><span class="date">${g.no ? '#' + esc(g.no) + ' · ' : ''}${esc(g.date)}</span>
       <span class="opp">${isTour(g) ? '<img class="tour-ico" src="/img/torneo-mazatlan.png" alt="" title="Mazatlán Baseball Tournament">' : ''}${g.ha === 'L' ? 'vs' : '@'} ${esc(g.opp)}${(ms => ms.length ? `<span class="mvpl"><span class="chip mvp">${ms.length > 1 ? 'MVP compartido' : 'MVP'}</span> ${ms.map(m => esc(pName(m.pid))).join(', ')} · ${fmtPts(ms[0].pts)}</span>` : '')(mvpsOf(g))}</span>
       <span class="score"><span class="chip ${s.res === 'G' ? 'w' : s.res === 'P' ? 'l' : ''}">${s.res}</span> ${s.us}–${s.them}${s.tb ? ' <span class="sub" title="Ganado o perdido por criterio de desempate">desempate</span>' : ''}</span>
-      <span class="acts"><button class="btn sm" data-act="view" data-id="${g.id}">Resumen</button>${closedMode(gameMode(g)) ? '<span class="chip" title="El torneo se cerró: este juego es de solo lectura">Cerrado</span>' : `<button class="btn sm edit-only" data-act="edit" data-id="${g.id}">Abrir box score</button><button class="btn sm danger edit-only" data-act="del" data-id="${g.id}">Eliminar</button>`}</span>${conf}</div>`;
+      <span class="acts"><button class="btn sm" data-act="view" data-id="${g.id}">Resumen</button>${g.official ? `<span class="chip" title="Juego oficial del torneo: lo corrige su anotador oficial">Oficial · ${esc(g.official.name || 'Torneo')}</span>` : closedMode(gameMode(g)) ? '<span class="chip" title="El torneo se cerró: este juego es de solo lectura">Cerrado</span>' : `<button class="btn sm edit-only" data-act="edit" data-id="${g.id}">Abrir box score</button><button class="btn sm danger edit-only" data-act="del" data-id="${g.id}">Eliminar</button>`}</span>${conf}</div>`;
   }).join('');
 }
 $('#gamesList').addEventListener('click', e => {
@@ -5275,7 +5312,7 @@ function applyBrand(team) {
 function renderAuthUI() {
   if (!me) return;
   const role = curTeamObj ? curTeamObj.role : (me.isAdmin ? 'admin' : null);
-  document.body.classList.toggle('ro', !apiCanEdit);
+  document.body.classList.toggle('ro', !apiCanEdit && !offOn()); // el anotador oficial edita la hoja aunque no sea coach de ningún equipo
   $('#teamName').readOnly = !apiCanEdit;
   $('#tabAdmin').hidden = !me.isAdmin;
   $('#userBtn').hidden = false;
@@ -5288,7 +5325,7 @@ function renderAuthUI() {
   sel.innerHTML = (me.isAdmin || me.isSupervisor) && mine.length && rest.length ? `<optgroup label="Mis equipos">${mine.map(opt).join('')}</optgroup><optgroup label="Todos los demás">${rest.map(opt).join('')}</optgroup>` : me.teams.map(opt).join('');
   const where = homeMode ? 'Inicio de la plataforma' : curTeamObj ? `${curTeamObj.name} · ${ROLE_LAB[role] || ''}` : (me.isAdmin ? 'Sin equipos todavía: crea uno en Admin' : 'Tu usuario no tiene equipos asignados. Pide acceso a un administrador.');
   onlineTxt = `${me.name || me.email} · ${where}`; if (!netDown && !outbox().length) setSync(true, onlineTxt); else syncBadge();
-  if (!apiCanEdit && curView === 'captura') showView('juegos');
+  if (!apiCanEdit && curView === 'captura' && !offOn()) showView('juegos');
   renderPlanUI(); if (VIEW_PLAN[curView]) showView(curView);
 }
 $('#teamSel').addEventListener('change', async e => {
@@ -5805,10 +5842,10 @@ renderPosiciones();
 // Tarjeta del módulo en el inicio: los líderes de cada zona
 function renderHomeMods(P = POS_DEMO) {
   const ld = z => { const t = standings(z.teams)[0]; return `<div class="ld"><span class="pos-logo" style="--c1:${t.c1};--c2:${t.c2}"><img src="/img/lmb/${esc(t.ab)}.png" alt=""></span><b>${esc(t.name)}</b><span>${t.w}-${t.l}</span></div>`; };
-  $('#homeMods').innerHTML = `<button type="button" class="home-mod" id="modPos"><div><div class="t">Posiciones</div><div class="sub">${esc(P.title)} · líderes por zona</div></div>${P.zones.map(ld).join('')}<span class="home-go">Ver tabla →</span></button><button type="button" class="home-mod" id="modPz"><div><div class="t"><span class="lv-pulse"></span> Pizarra en vivo</div></div><div id="modPzBody"></div><span class="home-go">Ver los juegos →</span></button>`;
+  $('#homeMods').innerHTML = `<button type="button" class="home-mod" id="modPos"><div><div class="t">Posiciones</div><div class="sub">${esc(P.title)} · líderes por zona</div></div>${P.zones.map(ld).join('')}<span class="home-go">Ver tabla →</span></button><button type="button" class="home-mod" id="modPz"><div><div class="t"><span class="lv-pulse"></span> Pizarra en vivo</div></div><div id="modPzBody"></div><span class="home-go">Ver los juegos →</span></button><button type="button" class="home-mod" id="modTour" hidden><div><div class="t">Torneos</div></div><div id="modTourBody"></div><span class="home-go">Ver torneos →</span></button>`;
 }
 renderHomeMods();
-$('#homeMods').addEventListener('click', e => { if (e.target.closest('#modPos')) showView('posiciones'); else if (e.target.closest('#modPz')) showView('pizarra'); });
+$('#homeMods').addEventListener('click', e => { if (e.target.closest('#modPos')) showView('posiciones'); else if (e.target.closest('#modPz')) showView('pizarra'); else if (e.target.closest('#modTour')) showView('torneos'); });
 $('#posHome').addEventListener('click', () => { showView('inicio'); renderHome(); });
 $('#v-posiciones').addEventListener('click', e => { const b = e.target.closest('[data-team]'); if (b) openPosTeam(b.dataset.team); });
 
@@ -5906,6 +5943,218 @@ function openLp(key) {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lp]'); if (b) openLp(b.dataset.lp); });
 $('#lpDlg').addEventListener('click', e => { if (e.target === $('#lpDlg')) $('#lpDlg').close(); });
+/* ---------- Torneos: juegos oficiales con dos equipos, un anotador asignado y un solo box score ----------
+   El anotador captura en la hoja de siempre: su equipo local con su roster y el visitante con el roster real del otro equipo
+   (y sus lanzadores). El avance se sube solo; al cerrar el juego se arma el box score de cada equipo desde su lado. */
+var OFF = null, TOURS = null, TR_USERS = null, offSent = '', offBusy = false, offLast = 0;
+async function tourFetch() { if (!api) return null; try { TOURS = await apiCall({ op: 'tourList' }); } catch { /* se queda la última lista */ } return TOURS; }
+const tourTeam = id => (TOURS && TOURS.teams && TOURS.teams[id]) || (OFF && OFF.teams[id]) || { id, name: 'Equipo' };
+const trLogo = t => t && t.logo ? `<img class="tr-logo" src="${esc(t.logo)}" alt="">` : `<span class="tr-logo ini">${esc(((t && t.name) || '?')[0].toUpperCase())}</span>`;
+const trInn = l => l ? `${l.half === 'bottom' ? '▼' : '▲'} ${l.inn || 1}ª` : '';
+function trStatus(g) {
+  const sc = g.line && g.line.R ? `${g.line.R.A}-${g.line.R.H}` : '';
+  if (g.status === 'final') return `<span class="chip w">Final ${sc}</span>`;
+  if (g.status === 'live') return `<span class="chip tr-live"><span class="lv-pulse"></span> ${trInn(g.line)} · ${sc || '0-0'}</span>`;
+  return '<span class="chip">Programado</span>';
+}
+async function renderTorneos(refetch) {
+  const el = $('#trBody');
+  if (refetch || !TOURS) { if (!TOURS) el.innerHTML = '<div class="panel"><div class="empty">Cargando torneos…</div></div>'; await tourFetch(); }
+  if (!TOURS) { el.innerHTML = '<div class="panel"><div class="empty"><b>No se pudieron cargar los torneos.</b><span>Revisa tu conexión.</span><button type="button" class="btn sm" data-tr="retry">Reintentar</button></div></div>'; return; }
+  const adm = TOURS.isAdmin; $('#trNew').hidden = !adm;
+  el.innerHTML = TOURS.tours.length ? TOURS.tours.map(trCard).join('')
+    : `<div class="panel"><div class="empty"><b>${adm ? 'Todavía no hay torneos.' : 'No tienes torneos.'}</b><span>${adm ? 'Crea el primero con «Nuevo torneo» y programa sus juegos.' : 'Cuando tu equipo juegue un torneo o te asignen juegos por anotar, aparecerán aquí.'}</span></div></div>`;
+}
+function trCard(t) {
+  const adm = TOURS.isAdmin;
+  const rows = t.games.map(g => { const a = tourTeam(g.away), h = tourTeam(g.home); return `<tr>
+    <td class="num">${esc(g.no)}</td><td class="l">${esc(g.date ? fmtDay(g.date) : '—')}${g.time ? ' · ' + esc(g.time) : ''}</td>
+    <td class="l"><span class="tr-vs">${trLogo(a)}${esc(a.name)} <span class="sub">@</span> ${trLogo(h)}${esc(h.name)}</span></td>
+    <td class="l">${esc(g.park || '—')}</td><td class="l">${esc(g.scorerName || 'Sin asignar')}</td><td class="l">${trStatus(g)}</td>
+    <td class="l"><span class="tr-acts">${g.mine ? `<button type="button" class="btn sm primary" data-tr="cap" data-id="${esc(g.id)}">${g.status === 'final' ? 'Corregir' : g.status === 'live' ? 'Seguir capturando' : 'Capturar'}</button>` : ''}${adm ? `<button type="button" class="btn sm" data-tr="edit" data-id="${esc(g.id)}" data-tour="${esc(t.id)}">Editar</button><button type="button" class="btn sm danger" data-tr="delg" data-id="${esc(g.id)}">Borrar</button>` : ''}</span></td></tr>`; }).join('');
+  return `<section class="panel tr-card"><div class="row spread"><div><h2>${esc(t.name)}</h2><span class="sub">${t.category ? esc(t.category) + ' · ' : ''}${t.inns} entradas · ${t.teams.length} ${t.teams.length === 1 ? 'equipo' : 'equipos'} · ${t.games.length} ${t.games.length === 1 ? 'juego' : 'juegos'}</span></div>
+    ${adm ? `<div class="row"><button type="button" class="btn sm" data-tr="editt" data-id="${esc(t.id)}">Editar torneo</button><button type="button" class="btn sm primary" data-tr="newg" data-tour="${esc(t.id)}">Programar juego</button></div>` : ''}</div>
+    <div class="tr-teams">${t.teams.map(id => { const x = tourTeam(id); return `<span class="chip">${trLogo(x)}${esc(x.name)}</span>`; }).join('') || '<span class="sub">Sin equipos todavía.</span>'}</div>
+    <div id="trForm-${esc(t.id)}"></div>
+    ${t.games.length ? `<div class="scroll"><table><thead><tr><th>#</th><th class="l">Fecha</th><th class="l">Juego</th><th class="l">Estadio</th><th class="l">Anotador oficial</th><th class="l">Estado</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="sub" style="margin:0">Sin juegos programados todavía.</p>'}</section>`;
+}
+function tourForm(t) {
+  const teams = ((me && me.teams) || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  $('#trTop').innerHTML = `<form class="tr-form" id="trTourF"><h3>${t ? 'Editar torneo' : 'Nuevo torneo'}</h3>
+    <div class="row"><label class="f">Nombre<input id="trName" required maxlength="80" value="${esc(t ? t.name : '')}" placeholder="Ej. Torneo Internacional Unión Laguna"></label>
+    <label class="f">Categoría<input id="trCat" maxlength="60" value="${esc(t ? t.category : '')}" placeholder="Ej. 11-12 años"></label>
+    <label class="f">Entradas por juego<input id="trInns" type="number" min="1" max="12" value="${t ? t.inns : 9}" style="width:80px"></label>
+    <label class="f">Modalidad<select id="trMode">${[['trad', 'Tradicional'], ['chupon', 'Chupón'], ['mzt', 'Torneo Mazatlán']].map(([v, l]) => `<option value="${v}"${t && t.mode === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    <div class="sub">Equipos participantes (equipos de la plataforma; cada uno usa su roster)</div>
+    <div class="tr-pick">${teams.map(x => `<label class="inline-check"><input type="checkbox" value="${esc(x.id)}"${t && t.teams.includes(x.id) ? ' checked' : ''}> ${esc(x.name)}${x.category ? ' · ' + esc(x.category) : ''}</label>`).join('')}</div>
+    <div class="row" style="justify-content:flex-end">${t ? `<button type="button" class="btn sm danger" data-tr="delt" data-id="${esc(t.id)}">Borrar torneo</button>` : ''}<button type="button" class="btn sm" data-tr="cancel">Cancelar</button><button type="submit" class="btn sm primary">Guardar torneo</button></div></form>`;
+  $('#trTourF').onsubmit = async e => {
+    e.preventDefault();
+    const body = { op: 'adminTourSave', id: t ? t.id : undefined, name: $('#trName').value, category: $('#trCat').value, inns: +$('#trInns').value, mode: $('#trMode').value, teams: [...$('#trTourF').querySelectorAll('.tr-pick input:checked')].map(i => i.value) };
+    try { await apiCall(body); toast('Torneo guardado'); $('#trTop').innerHTML = ''; renderTorneos(true); } catch (er) { toast(er.message || 'No se pudo guardar el torneo.'); }
+  };
+  $('#trName').focus();
+}
+async function trUsers() { if (!TR_USERS) { try { TR_USERS = (await apiCall({ op: 'adminList' })).users.filter(u => u.active); } catch { TR_USERS = []; } } return TR_USERS; }
+async function gameForm(tourId, g) {
+  const t = TOURS.tours.find(x => x.id === tourId), box = $('#trForm-' + tourId); if (!t || !box) return;
+  if (t.teams.length < 2) { box.innerHTML = '<p class="hint" style="margin:0">Primero agrega al menos dos equipos al torneo con «Editar torneo».</p>'; return; }
+  const users = await trUsers();
+  const topt = sel => t.teams.map(id => `<option value="${esc(id)}"${id === sel ? ' selected' : ''}>${esc(tourTeam(id).name)}</option>`).join('');
+  box.innerHTML = `<form class="tr-form" id="trGameF"><h3>${g ? 'Editar juego' : 'Programar juego'}</h3><div class="row">
+    <label class="f">Juego #<input id="tgNo" maxlength="10" value="${esc(g ? g.no : String(t.games.length + 1))}" style="width:70px"></label>
+    <label class="f">Fecha<input id="tgDate" type="date" value="${esc(g ? g.date : today())}"></label>
+    <label class="f">Hora<input id="tgTime" type="time" value="${esc(g ? g.time : '')}"></label>
+    <label class="f">Estadio<input id="tgPark" maxlength="80" value="${esc(g ? g.park : '')}"></label></div><div class="row">
+    <label class="f">Visitante<select id="tgAway">${topt(g ? g.away : t.teams[0])}</select></label>
+    <label class="f">Local<select id="tgHome">${topt(g ? g.home : t.teams[1])}</select></label>
+    <label class="f">Anotador oficial<select id="tgScorer"><option value="">— sin asignar —</option>${users.map(u => `<option value="${esc(u.id)}"${g && g.scorer === u.id ? ' selected' : ''}>${esc(u.name || u.email)}</option>`).join('')}</select></label></div>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn sm" data-tr="cancelg" data-tour="${esc(t.id)}">Cancelar</button><button type="submit" class="btn sm primary">Guardar juego</button></div></form>`;
+  $('#trGameF').onsubmit = async e => {
+    e.preventDefault();
+    try { await apiCall({ op: 'adminTgameSave', id: g ? g.id : undefined, tour: t.id, no: $('#tgNo').value, date: $('#tgDate').value, time: $('#tgTime').value, park: $('#tgPark').value, away: $('#tgAway').value, home: $('#tgHome').value, scorer: $('#tgScorer').value }); toast('Juego guardado'); renderTorneos(true); }
+    catch (er) { toast(er.message || 'No se pudo guardar el juego.'); }
+  };
+}
+$('#v-torneos').addEventListener('click', async e => {
+  const b = e.target.closest('[data-tr]'); if (!b) return; const a = b.dataset.tr, id = b.dataset.id;
+  if (a === 'retry') renderTorneos(true);
+  else if (a === 'cap') openOfficial(id);
+  else if (a === 'newg') gameForm(b.dataset.tour);
+  else if (a === 'edit') gameForm(b.dataset.tour, TOURS.tours.flatMap(t => t.games).find(g => g.id === id));
+  else if (a === 'cancelg') $('#trForm-' + b.dataset.tour).innerHTML = '';
+  else if (a === 'editt') tourForm(TOURS.tours.find(t => t.id === id));
+  else if (a === 'cancel') $('#trTop').innerHTML = '';
+  else if (a === 'delg') { if (!confirm('¿Borrar este juego? Si ya se jugó, también se borra de los dos equipos.')) return; try { await apiCall({ op: 'adminTgameDelete', id }); toast('Juego borrado'); renderTorneos(true); } catch (er) { toast(er.message || 'No se pudo borrar.'); } }
+  else if (a === 'delt') { if (!confirm('¿Borrar el torneo con todos sus juegos? También se borran de los equipos.')) return; try { await apiCall({ op: 'adminTourDelete', id }); $('#trTop').innerHTML = ''; toast('Torneo borrado'); renderTorneos(true); } catch (er) { toast(er.message || 'No se pudo borrar.'); } }
+});
+$('#trNew').addEventListener('click', () => tourForm(null));
+$('#trHome').addEventListener('click', () => { showView('inicio'); renderHome(); });
+// Tarjeta del módulo en el inicio
+async function tourHomeCard() {
+  const c = $('#modTour'); if (!c || !api) return;
+  const T = await tourFetch(); if (curView === 'torneos') renderTorneos(); // si la pantalla de torneos se abrió antes de terminar de cargar
+  if (!T || (!T.tours.length && !T.isAdmin)) { c.hidden = true; return; }
+  c.hidden = false;
+  const all = T.tours.flatMap(t => t.games), mine = all.filter(g => g.mine && g.status !== 'final').length, live = all.filter(g => g.status === 'live').length;
+  $('#modTourBody').innerHTML = `<div class="sub">${T.tours.length} ${T.tours.length === 1 ? 'torneo' : 'torneos'}${live ? ` · ${live} en vivo` : ''}</div>`
+    + (mine ? `<div class="ld"><b>Tienes ${mine} ${mine === 1 ? 'juego' : 'juegos'} por anotar</b></div>` : T.tours.slice(0, 2).map(t => `<div class="ld"><b>${esc(t.name)}</b><span>${t.games.length} juegos</span></div>`).join('') || '<div class="ld"><b>Crea el primer torneo</b></div>');
+}
+
+// ---- Captura oficial
+// Se usan desde la hoja desde el arranque: van como funciones para existir antes de que corra esta parte
+function offOn() { return !!(typeof draft !== 'undefined' && draft && draft.official && OFF && OFF.gid === draft.official.gid); }
+function offRoster() { return (OFF && OFF.rosters[OFF.away]) || {}; }
+const offPlayers = () => Object.entries(offRoster()).map(([id, p]) => ({ id, ...p })).sort((a, b) => (a.num ?? 999) - (b.num ?? 999) || String(a.name).localeCompare(b.name));
+const offOpts = (sel, blank = '— jugador —') => `<option value="">${blank}</option>` + offPlayers().map(p => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(p.num ?? '')} ${esc(p.name)}</option>`).join('');
+function offPick(s, pid) { const p = offRoster()[pid]; s.pid = pid; s.num = p && p.num != null ? String(p.num) : ''; s.name = p ? p.name : ''; if (p && p.pos && !s.pos) s.pos = p.pos; }
+// Fila del visitante en la hoja: se elige al jugador de su roster (número y nombre se llenan solos)
+function offSlotHTML(s, si) {
+  const lab = x => x && x.pid ? esc((x.num ? x.num + ' ' : '') + (x.name || '')) : '';
+  return `<div class="slot-line"><span class="plw"><span class="pll">${lab(s) || '<span class="ph">— jugador —</span>'}</span><select class="pl" data-f="opid" aria-label="Bateador ${si + 1} del visitante">${offOpts(s.pid)}</select></span><select class="ps" data-f="pos" aria-label="Posición">${posOpts(s.pos)}</select>${s.sub ? '' : `<button type="button" class="icon-btn" data-act="addsub" title="Agregar sustituto" aria-label="Agregar sustituto">⇄</button>`}</div>
+    ${s.sub ? `<div class="slot-line sub">↳<span class="plw"><span class="pll">${lab(s.sub) || '<span class="ph">— sustituto —</span>'}</span><select class="pl" data-f="osubpid" aria-label="Sustituto del visitante">${offOpts(s.sub.pid, '— sustituto —')}</select></span><select class="ps" data-f="subpos" aria-label="Posición del sustituto">${posOpts(s.sub.pos)}</select>desde<input class="from" data-f="subfrom" inputmode="numeric" value="${esc(s.sub.from)}" aria-label="Entra en la entrada"><button type="button" class="icon-btn" data-act="rmsub" aria-label="Quitar sustituto">✕</button></div>` : ''}`;
+}
+// Lanzadores del visitante: sus números salen de la hoja del local al bat, según la entrada en que entró cada uno
+function activeOpit(inn) { let best = '', bf = -1; (draft.opit || []).forEach((p, j) => { if (!p.pid) return; const f = num(p.from) || (j === 0 ? 1 : 0); if (f && f <= inn && f >= bf) { best = p.pid; bf = f; } }); return best; }
+function effOpit() {
+  const d = deriveSide(draft.slots, draft.cells, draft.inns, (s, i) => slotPidAt(s, i), (pa, i) => activeOpit(i));
+  return (draft.opit || []).map(p => { const c = d.pit[p.pid] || { outs: 0, ...zero(PITK) }, o = { pid: p.pid, from: String(p.from || ''), outs: c.outs || 0, dec: p.dec || '' }; PITK.forEach(k => o[k] = num(c[k])); o.er = String(p.er ?? '') === '' ? o.r : num(p.er); o.np = num(p.np); return o; });
+}
+function renderOpit() {
+  const w = $('#opitWrap'); if (!w) return; w.hidden = !offOn(); if (!offOn()) return;
+  $('#opitTitle').textContent = 'Lanzadores de ' + (draft.opp || 'visitante');
+  const eff = effOpit(), DEC = { G: 'Ganador', P: 'Perdedor', S: 'Salvamento' };
+  $('#opitTbl').innerHTML = draft.opit.length ? '<thead><tr><th class="l">Lanzador</th><th>Entró</th><th>IP</th><th>H</th><th>C</th><th>BB</th><th>K</th><th>HR</th><th>CL</th><th>LZ</th><th class="l">Decisión</th><th></th></tr></thead><tbody>'
+    + draft.opit.map((p, i) => { const e = eff[i]; return `<tr data-oi="${i}"><td class="l"><select data-of="pid" aria-label="Lanzador del visitante">${offOpts(p.pid, '— lanzador —')}</select></td>
+      <td><input class="n" data-of="from" inputmode="numeric" value="${esc(p.from || '')}" placeholder="${i === 0 ? '1' : '—'}" style="width:44px" aria-label="Entró en la entrada"></td>
+      <td style="text-align:center">${outsToIp(e.outs)}</td>${['h', 'r', 'bb', 'so', 'hr'].map(k => `<td style="text-align:center">${e[k]}</td>`).join('')}
+      <td><input class="n" data-of="er" inputmode="numeric" value="${esc(p.er || '')}" placeholder="${e.r}" aria-label="Carreras limpias"></td><td><input class="n" data-of="np" inputmode="numeric" value="${esc(p.np || '')}" aria-label="Lanzamientos"></td>
+      <td class="l"><select data-of="dec" aria-label="Decisión"><option value="">—</option>${Object.entries(DEC).map(([v, l]) => `<option value="${v}"${p.dec === v ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
+      <td><button type="button" class="icon-btn" data-ofrm="${i}" aria-label="Quitar lanzador">✕</button></td></tr>`; }).join('') + '</tbody>'
+    : '<tbody><tr><td class="l" style="padding:14px;font-family:var(--f-body);color:var(--muted)">Agrega a los lanzadores del visitante en el orden en que entraron. Su IP, hits, carreras, bases y ponches salen solos de la hoja del local al bat.</td></tr></tbody>';
+}
+$('#opitWrap').addEventListener('change', e => { const el = e.target, tr = el.closest('tr[data-oi]'); if (!tr || !el.dataset.of) return; const p = draft.opit[+tr.dataset.oi]; p[el.dataset.of] = el.dataset.of === 'from' ? String(num(el.value) || '') : el.value; renderOpit(); renderChecks(); });
+$('#opitWrap').addEventListener('click', e => { const b = e.target.closest('[data-ofrm]'); if (b) { draft.opit.splice(+b.dataset.ofrm, 1); renderOpit(); } });
+$('#btnAddOpit').addEventListener('click', () => { draft.opit.push({ pid: '', from: '', er: '', np: '', dec: '' }); renderOpit(); });
+// Aviso arriba de la hoja y botones del juego oficial
+function renderOffBar() {
+  const b = $('#offBar'); if (!b) return; const on = offOn();
+  b.hidden = !on; document.body.classList.toggle('off-cap', on);
+  ['#gOpp', '#gHA', '#gLiga', '#gMode', '#gInns'].forEach(s => { const x = $(s); if (x) x.disabled = on; });
+  if (!on) return;
+  const T = OFF.teams, g = OFF.game;
+  b.innerHTML = `<div style="min-width:0"><span class="pz-tag"><span class="lv-pulse"></span>Juego oficial</span> <b>${esc(OFF.tour.name)}</b>${g.no ? ' · Juego #' + esc(g.no) : ''} · ${esc(T[OFF.away].name)} @ ${esc(T[OFF.home].name)}
+    <div class="sub">Capturas como anotador oficial: ${esc(T[OFF.home].name)} es "tu equipo" en la hoja y ${esc(T[OFF.away].name)} el visitante, con su roster. El avance se guarda solo; al cerrar el juego, cada equipo recibe su box score.</div></div>
+    <div class="row" style="align-items:center"><span class="sub" id="offSync"></span><button type="button" class="btn sm" data-off="exit">Salir</button><button type="button" class="btn sm" data-off="save">Guardar avance</button><button type="button" class="btn sm primary" data-off="final">${g.status === 'final' ? 'Guardar corrección' : 'Cerrar juego oficial'}</button></div>`;
+}
+async function openOfficial(gid) {
+  if (!okToReplaceDraft()) return;
+  let r; try { r = await apiCall({ op: 'tgameOpen', id: gid }); } catch (e) { toast(e.message || 'No se pudo abrir el juego.'); return; }
+  const g = r.game, T = r.teams, kid = ['chupon', 'mzt'].includes(r.tour.mode);
+  OFF = { gid, tour: r.tour, home: g.home, away: g.away, teams: T, rosters: r.rosters, game: g };
+  S.team = T[g.home].name; S.roster = r.rosters[g.home] || {}; S.games = {};
+  let d = g.draft && typeof g.draft === 'object' && g.draft.official && g.draft.official.gid === gid ? g.draft : null;
+  if (!d) {
+    d = blankDraft(); d.mode = r.tour.mode; d.inns = r.tour.inns; d.them = Array(d.inns).fill(''); if (kid) d.bpi = r.tour.mode === 'mzt' ? MZT.bpi : 10;
+    d.slots = Array.from({ length: kid ? 12 : 9 }, () => ({ pid: '', pos: '', sub: null }));
+    d.oslots = Array.from({ length: kid ? 12 : 9 }, () => ({ num: '', name: '', pos: '', sub: null, pid: '' }));
+  }
+  Object.assign(d, { official: { gid }, opp: T[g.away].name, ha: 'L', liga: r.tour.name, date: g.date || d.date, no: g.no || d.no, notes: d.notes || g.park || '' });
+  d.opit = d.opit || [];
+  draft = d; side = 'us'; offSent = JSON.stringify(draft); markDraftClean(); document.body.classList.remove('ro'); syncMetaInputs(); renderSheet(); showView('captura'); window.scrollTo(0, 0);
+}
+// Marcador para la lista del torneo: carreras, hits y la última entrada con turnos
+function offLine() {
+  const der = deriveSheet(draft), od = deriveOpp(), last = d => d.inn.reduce((a, I, i) => I.pa ? i + 1 : a, 0), iH = last(der), iA = last(od);
+  return { R: { A: od.anyCell ? od.runs : 0, H: der.runs }, H: { A: od.hits || 0, H: der.hits }, inn: Math.max(iH, iA, 1), half: iH && iH >= iA ? 'bottom' : 'top' };
+}
+async function offPush(force) {
+  if (!api || !offOn() || offBusy) return;
+  const dj = JSON.stringify(draft); if (dj === offSent || (!force && Date.now() - offLast < 3000)) return;
+  offBusy = true; offLast = Date.now(); const el = () => $('#offSync');
+  try { await apiCall({ op: 'tgamePut', id: draft.official.gid, draft, line: offLine() }); offSent = dj; if (el()) el().textContent = 'Guardado ' + new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }); }
+  catch (e) { if (el()) el().textContent = e.code === 'network' ? 'Sin señal: queda en el teléfono' : (e.message || 'No se pudo guardar'); }
+  finally { offBusy = false; }
+}
+// Box score del visitante, desde su lado: su bateo sale de la hoja del visitante y su pitcheo de la hoja del local
+function mirrorDoc(home, der, od) {
+  const AR = offRoster(), keyPid = key => { const s = draft.oslots[parseInt(key, 10)]; const p = key.endsWith('s') ? s && s.sub : s; return p && p.pid; };
+  const lines = [], line = (pid, pos) => { let l = lines.find(x => x.pid === pid); if (!l) { l = { pid, pos }; BATK.forEach(k => l[k] = 0); FLDK.forEach(k => l[k] = 0); lines.push(l); } return l; };
+  Object.entries(od.bat).forEach(([key, b]) => { const pid = keyPid(key); if (!pid) return; const s = draft.oslots[parseInt(key, 10)], pos = (key.endsWith('s') ? s.sub.pos : s.pos) || (AR[pid] && AR[pid].pos) || 'DH'; const l = line(pid, pos); BATK.forEach(k => l[k] += num(b[k])); });
+  const pit = effOpit().filter(p => p.pid); pit.forEach(p => line(p.pid, 'P'));
+  const nm = pid => (S.roster[pid] && S.roster[pid].name) || '', nu = pid => S.roster[pid] && S.roster[pid].num != null ? String(S.roster[pid].num) : '';
+  const olines = [];
+  draft.slots.forEach((s, si) => [[s, false], [s.sub, true]].forEach(([x, sub]) => { if (!x || !x.pid || !der.bat[x.pid]) return; const b = der.bat[x.pid], l = { slot: si, sub, num: nu(x.pid), name: nm(x.pid) || `Bateador ${si + 1}`, pos: x.pos || '' }; BATK.forEach(k => l[k] = num(b[k])); olines.push(l); }));
+  const tb = home.tb ? { ...home.tb, w: home.tb.w === 'us' ? 'them' : home.tb.w === 'them' ? 'us' : home.tb.w } : null;
+  return { no: home.no, liga: home.liga, date: home.date, opp: S.team, ha: 'V', inns: home.inns, notes: home.notes, us: home.them, them: home.us, themH: der.hits,
+    themE: Object.values(draft.ocells).flat().filter(pa => pa.res === 'E').length,
+    sheet: { slots: draft.oslots.map(s => ({ pid: s.pid || '', pos: s.pos, sub: s.sub ? { pid: s.sub.pid || '', pos: s.sub.pos, from: String(s.sub.from || '') } : null })), cells: draft.ocells },
+    mode: home.mode, bpi: home.bpi, tb,
+    osheet: { slots: draft.slots.map(s => ({ num: nu(s.pid), name: nm(s.pid), pos: s.pos, sub: s.sub ? { num: nu(s.sub.pid), name: nm(s.sub.pid), pos: s.sub.pos, from: String(s.sub.from || '') } : null })), cells: draft.cells },
+    olines, pit: pit.map(p => { const o = { pid: p.pid, from: p.from, outs: p.outs, dec: p.dec }; PITK.forEach(k => o[k] = num(p[k])); return o; }), lines };
+}
+async function offFinal() {
+  const der = deriveSheet(draft), od = deriveOpp(), cellsOf = (c, si) => Object.keys(c).some(k => k.startsWith(si + '_') && c[k].length);
+  if (!der.anyCell || !od.anyCell) { toast('Anota los turnos de los dos equipos antes de cerrar el juego.'); return; }
+  if (draft.slots.some((s, si) => !s.pid && cellsOf(draft.cells, si)) || draft.oslots.some((s, si) => !s.pid && cellsOf(draft.ocells, si))) { toast('Hay turnos sin jugador del roster. Elige al bateador en cada fila de los dos equipos.'); return; }
+  if (!draft.pit.some(p => p.pid) || !draft.opit.some(p => p.pid)) { toast('Agrega a los lanzadores de los dos equipos.'); return; }
+  const fin = OFF.game.status === 'final';
+  if (!confirm(fin ? '¿Guardar la corrección? Se actualiza el box score de los dos equipos.' : `¿Cerrar el juego oficial ${S.team} ${der.runs}, ${draft.opp} ${od.runs}? Cada equipo recibe su box score y ya no lo pueden cambiar sus coaches.`)) return;
+  draft.themE = String(Object.values(draft.cells).flat().filter(pa => pa.res === 'E').length);
+  const home = buildGameDoc(der, od, null), away = mirrorDoc(home, der, od);
+  try { await apiCall({ op: 'tgameFinal', id: draft.official.gid, draft, line: offLine(), docs: { home, away } }); }
+  catch (e) { toast(e.message || 'No se pudo cerrar el juego.'); return; }
+  toast(fin ? 'Corrección guardada en los dos equipos' : 'Juego oficial cerrado: los dos equipos ya tienen su box score');
+  try { localStorage.removeItem(draftKey()); } catch {}
+  OFF = null; draft = blankDraft(); markDraftClean(); syncMetaInputs(); showView('torneos'); renderTorneos(true);
+}
+$('#offBar').addEventListener('click', async e => {
+  const b = e.target.closest('[data-off]'); if (!b) return; const a = b.dataset.off;
+  if (a === 'save') { await offPush(true); markDraftClean(); toast('Avance guardado'); }
+  else if (a === 'final') offFinal();
+  else if (a === 'exit') { await offPush(true); markDraftClean(); showView('torneos'); renderTorneos(true); }
+});
+
 /* ---------- Pizarra en vivo (js/pizarra.js): los 10 juegos de la jornada, la transmisión de cada juego y la multipantalla ---------- */
 var pzCur, pzLastStep = -1, pzTab = (() => { try { return sessionStorage.getItem('bs-pz-tab') || 'live'; } catch { return 'live'; } })();
 const pzK = ab => Math.max(0, PZ_GAMES.findIndex(m => m.includes(ab)));

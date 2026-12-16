@@ -58,6 +58,10 @@ async function db() {
       create index if not exists bs_visits_at on bs_visits(at desc);
       create table if not exists bs_drafts (team_id text not null references bs_teams(id) on delete cascade, user_id text not null references bs_users(id) on delete cascade,
         data jsonb not null, at bigint not null, updated_at timestamptz not null default now(), primary key (team_id, user_id));
+      create table if not exists bs_tours (id text primary key, data jsonb not null default '{}'::jsonb, created_at timestamptz not null default now());
+      create table if not exists bs_tgames (id text primary key, tour_id text not null references bs_tours(id) on delete cascade,
+        data jsonb not null default '{}'::jsonb, updated_at timestamptz not null default now());
+      create index if not exists bs_tgames_tour on bs_tgames(tour_id);
     `).then(() => fillSlugs(p)).catch(e => { ready = null; throw e; });
   }
   await ready;
@@ -222,6 +226,13 @@ const teamLook = d => ({ logo: (d && d.logo) || '', colors: teamColors(d), wordm
   plan: planOf(d), expires: (d && d.expires) || '', expired: isExpired(d), closed: closedOf(d) });
 const publicTeam = t => ({ id: t.id, name: t.name, category: t.category, slug: t.slug || '', ...teamLook(t.data), role: t.role, own: t.own !== false });
 const publicMe = u => ({ id: u.id, email: u.email, name: u.name, isAdmin: u.isAdmin, isSupervisor: u.isSupervisor, mustChange: u.mustChange, teams: u.teams.map(publicTeam) });
+
+/* ---------- torneos: juegos oficiales entre dos equipos de la plataforma ---------- */
+// Un juego oficial lo captura su anotador asignado; al cerrarlo, cada equipo recibe su copia (de solo lectura para sus coaches)
+const TOUR_MODES = ['trad', 'chupon', 'mzt'];
+const pubTour = d => ({ name: (d && d.name) || 'Torneo', category: (d && d.category) || '', inns: Math.min(12, Math.max(1, Number(d && d.inns) || 9)), mode: TOUR_MODES.includes(d && d.mode) ? d.mode : 'trad', teams: Array.isArray(d && d.teams) ? d.teams : [] });
+const offId = (gid, side) => gid + '_' + side; // id de la copia en los juegos de cada equipo (h local, a visitante)
+async function isOfficialGame(c, id) { const r = (await c.query("select data->'official' as o from bs_games where id = $1", [id])).rows[0]; return !!(r && r.o); }
 
 async function body(req) { return typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}); }
 
@@ -416,11 +427,12 @@ export default async function handler(req, res) {
         const table = TABLES[b.col];
         if (!table || !validId(b.id)) fail(400, 'bad_request');
         if (op === 'put') {
-          if (!isObj(b.data)) fail(400, 'bad_request'); if (table === 'bs_games') { await assertOpenGame(p, teamId, b.id, b.data); b.data._by = me.name || me.email; }
+          if (!isObj(b.data)) fail(400, 'bad_request');
+          if (table === 'bs_games') { if (b.data.official || await isOfficialGame(p, b.id)) fail(403, 'official', 'Es un juego oficial del torneo: solo su anotador oficial lo puede corregir.'); await assertOpenGame(p, teamId, b.id, b.data); b.data._by = me.name || me.email; }
           const v = await upsertDoc(p, table, b.id, teamId, b.data, b.force ? undefined : ('base' in b ? b.base : undefined));
           return send(res, 200, { ok: true, version: v });
         }
-        if (table === 'bs_games') await assertOpenGame(p, teamId, b.id, null);
+        if (table === 'bs_games') { if (await isOfficialGame(p, b.id)) fail(403, 'official', 'Es un juego oficial del torneo: solo su anotador oficial lo puede corregir.'); await assertOpenGame(p, teamId, b.id, null); }
         await p.query(`delete from ${table} where id = $1 and team_id = $2`, [b.id, teamId]);
         return send(res, 200, { ok: true });
       }
@@ -469,12 +481,58 @@ export default async function handler(req, res) {
         try {
           await client.query('begin');
           for (const [id, d] of Object.entries(roster)) if (validId(id) && isObj(d)) await upsertDoc(client, 'bs_roster', id, teamId, d);
-          for (const [id, d] of Object.entries(games)) if (validId(id) && isObj(d)) { await assertOpenGame(client, teamId, id, d); await upsertDoc(client, 'bs_games', id, teamId, d); }
+          for (const [id, d] of Object.entries(games)) if (validId(id) && isObj(d) && !d.official && !(await isOfficialGame(client, id))) { await assertOpenGame(client, teamId, id, d); await upsertDoc(client, 'bs_games', id, teamId, d); }
           await client.query('commit');
         } catch (e) { await client.query('rollback').catch(() => {}); throw e; }
         finally { client.release(); }
         return send(res, 200, { ok: true, roster: Object.keys(roster).length, games: Object.keys(games).length });
       }
+    }
+
+    // ---- torneos: lista, captura del anotador oficial y cierre del juego
+    if (['tourList', 'tgameOpen', 'tgamePut', 'tgameFinal'].includes(op)) {
+      const mine = me.teams.map(t => t.id);
+      const canScore = g => me.isAdmin || (!!g.data.scorer && g.data.scorer === me.id);
+      const teamInfo = async ids => Object.fromEntries((await p.query('select id, name, category, slug, data from bs_teams where id = any($1)', [ids])).rows.map(t => [t.id, { id: t.id, name: t.name, category: t.category, slug: t.slug || '', ...teamLook(t.data) }]));
+      const sum = g => { const d = g.data; return { id: g.id, tour: g.tour_id, no: d.no || '', date: d.date || '', time: d.time || '', park: d.park || '', away: d.away, home: d.home, scorer: d.scorer || '', scorerName: d.scorerName || '', status: d.status || 'prog', line: d.line || null, mine: canScore(g) }; };
+      if (op === 'tourList') {
+        const [tr, gr] = await Promise.all([p.query('select id, data from bs_tours order by created_at desc'), p.query("select id, tour_id, data from bs_tgames order by data->>'date', data->>'time', data->>'no'")]);
+        // Cada quien ve los torneos de sus equipos y los que tiene juegos por anotar; el administrador y el supervisor, todos
+        const tours = tr.rows.map(t => ({ id: t.id, ...pubTour(t.data), games: gr.rows.filter(g => g.tour_id === t.id) }))
+          .filter(t => me.isAdmin || me.isSupervisor || t.teams.some(x => mine.includes(x)) || t.games.some(canScore));
+        const teams = await teamInfo([...new Set(tours.flatMap(t => t.teams))]);
+        return send(res, 200, { tours: tours.map(t => ({ ...t, games: t.games.map(sum) })), teams, isAdmin: me.isAdmin });
+      }
+      const g = (await p.query('select id, tour_id, data from bs_tgames where id = $1', [String(b.id || '')])).rows[0];
+      if (!g) fail(404, 'not_found', 'Ese juego ya no existe.');
+      if (!canScore(g)) fail(403, 'forbidden', 'Solo el anotador oficial asignado puede capturar este juego.');
+      const tour = pubTour(((await p.query('select data from bs_tours where id = $1', [g.tour_id])).rows[0] || {}).data);
+      if (op === 'tgameOpen') {
+        const ro = await p.query(`select id, team_id, data, ${VER} as v from bs_roster where team_id = any($1)`, [[g.data.home, g.data.away]]);
+        const rosters = { [g.data.home]: {}, [g.data.away]: {} }; ro.rows.forEach(r => { rosters[r.team_id][r.id] = slimPlayer(r.data, r.id, r.team_id, r.v); });
+        return send(res, 200, { game: { ...sum(g), draft: g.data.draft || null }, tour: { id: g.tour_id, ...tour }, teams: await teamInfo([g.data.home, g.data.away]), rosters });
+      }
+      // Avance de la captura (también alimenta el marcador del torneo) y cierre con las copias para los dos equipos
+      if (!isObj(b.draft)) fail(400, 'bad_request');
+      const line = isObj(b.line) ? b.line : null;
+      if (op === 'tgamePut') {
+        const json = JSON.stringify({ ...g.data, draft: b.draft, line, status: g.data.status === 'final' ? 'final' : 'live' }); if (json.length > MAX_DOC) fail(413, 'too_big', 'El box score es demasiado grande.');
+        await p.query('update bs_tgames set data = $2::jsonb, updated_at = now() where id = $1', [g.id, json]);
+        return send(res, 200, { ok: true });
+      }
+      if (!isObj(b.docs) || !isObj(b.docs.home) || !isObj(b.docs.away)) fail(400, 'bad_request');
+      const client = await p.connect();
+      try {
+        await client.query('begin');
+        for (const [side, teamId, d] of [['h', g.data.home, b.docs.home], ['a', g.data.away, b.docs.away]]) {
+          const doc = { ...d, official: { tour: g.tour_id, game: g.id, side, name: tour.name }, _by: me.name || me.email };
+          await upsertDoc(client, 'bs_games', offId(g.id, side), teamId, doc);
+        }
+        await client.query('update bs_tgames set data = $2::jsonb, updated_at = now() where id = $1', [g.id, JSON.stringify({ ...g.data, draft: b.draft, line, status: 'final', closedBy: me.name || me.email })]);
+        await client.query('commit');
+      } catch (e) { await client.query('rollback').catch(() => {}); throw e; }
+      finally { client.release(); }
+      return send(res, 200, { ok: true });
     }
 
     // ---- administración (solo admins)
@@ -663,6 +721,43 @@ export default async function handler(req, res) {
       if (op === 'adminUserActive') {
         if (!validId(b.id) || b.id === me.id) fail(400, 'self', 'No puedes desactivar tu propia cuenta.');
         await p.query('update bs_users set active = $2 where id = $1', [b.id, !!b.active]);
+        return send(res, 200, { ok: true });
+      }
+      if (op === 'adminTourSave') {
+        const id = validId(b.id) ? b.id : newId('t'), name = String(b.name || '').trim().slice(0, 80); if (!name) fail(400, 'bad_request', 'Ponle nombre al torneo.');
+        const ids = (Array.isArray(b.teams) ? b.teams : []).filter(validId);
+        const teams = (await p.query('select id from bs_teams where id = any($1)', [ids])).rows.map(r => r.id);
+        const prev = (await p.query('select data from bs_tours where id = $1', [id])).rows[0];
+        const data = { ...((prev && prev.data) || {}), name, category: String(b.category || '').trim().slice(0, 60), inns: Math.min(12, Math.max(1, Number(b.inns) || 9)), mode: TOUR_MODES.includes(b.mode) ? b.mode : 'trad', teams: ids.filter(x => teams.includes(x)) };
+        await p.query('insert into bs_tours (id, data) values ($1, $2::jsonb) on conflict (id) do update set data = excluded.data', [id, JSON.stringify(data)]);
+        return send(res, 200, { ok: true, id });
+      }
+      if (op === 'adminTourDelete') {
+        if (!validId(b.id)) fail(400, 'bad_request');
+        // Se van también las copias de sus juegos oficiales en cada equipo
+        await p.query("delete from bs_games where data->'official'->>'tour' = $1", [b.id]);
+        await p.query('delete from bs_tours where id = $1', [b.id]);
+        return send(res, 200, { ok: true });
+      }
+      if (op === 'adminTgameSave') {
+        const t = validId(b.tour) && (await p.query('select data from bs_tours where id = $1', [b.tour])).rows[0]; if (!t) fail(404, 'not_found', 'Ese torneo ya no existe.');
+        const teams = pubTour(t.data).teams;
+        if (!teams.includes(b.away) || !teams.includes(b.home) || b.away === b.home) fail(400, 'bad_teams', 'Elige dos equipos distintos del torneo.');
+        let scorerName = '';
+        if (b.scorer) { const u = validId(b.scorer) && (await p.query('select name, email from bs_users where id = $1 and active', [b.scorer])).rows[0]; if (!u) fail(400, 'bad_scorer', 'Ese anotador no existe o está desactivado.'); scorerName = u.name || u.email; }
+        const id = validId(b.id) ? b.id : newId('j');
+        const prev = (await p.query('select tour_id, data from bs_tgames where id = $1', [id])).rows[0];
+        if (prev && prev.tour_id !== b.tour) fail(400, 'bad_request');
+        if (prev && prev.data.status && prev.data.status !== 'prog' && (prev.data.home !== b.home || prev.data.away !== b.away)) fail(400, 'started', 'Este juego ya empezó: no se pueden cambiar sus equipos.');
+        const data = { ...((prev && prev.data) || { status: 'prog' }), no: String(b.no || '').slice(0, 10), date: /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : '', time: /^\d{2}:\d{2}$/.test(b.time || '') ? b.time : '',
+          park: String(b.park || '').trim().slice(0, 80), away: b.away, home: b.home, scorer: b.scorer || '', scorerName };
+        await p.query('insert into bs_tgames (id, tour_id, data) values ($1, $2, $3::jsonb) on conflict (id) do update set data = excluded.data, updated_at = now()', [id, b.tour, JSON.stringify(data)]);
+        return send(res, 200, { ok: true, id });
+      }
+      if (op === 'adminTgameDelete') {
+        if (!validId(b.id)) fail(400, 'bad_request');
+        await p.query('delete from bs_games where id = any($1)', [[offId(b.id, 'h'), offId(b.id, 'a')]]);
+        await p.query('delete from bs_tgames where id = $1', [b.id]);
         return send(res, 200, { ok: true });
       }
       if (op === 'adminUserDelete') {
