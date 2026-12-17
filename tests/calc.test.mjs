@@ -331,3 +331,36 @@ test('bola por bola: la cuenta y el final del turno', () => {
   c = C.pitchCount('BBBBSS'); assert.equal(c.n, 4, 'lo que sigue al final del turno se ignora'); assert.equal(c.seq, 'BBBB');
   assert.equal(C.pitchCount('G').end, 'BG'); assert.equal(C.pitchCount('').n, 0); assert.equal(C.pitchCount('B?Z').n, 1);
 });
+
+test('pizarra: juego anotado en vivo (lanzamientos, corredores, cambio de entrada, deshacer y final)', () => {
+  const c = vm.createContext({});
+  vm.runInContext(['../js/posiciones.js', '../js/rosters.js', '../js/pizarra.js'].map(f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join(';\n') + ';this.X = { pzSetManual, pzState, pzLine, pzBox, pzSheet, pzManAdd, pzManUndo, pzManPitch, pzManEnd, pzManNow, pzManDest, pzManClash, pzCountNow, pzLineup, pzDecisions, PZ_GAMES };', c);
+  const X = c.X;
+  const rec = { on: true, v: 1, A: 'MEX', H: 'UL', inns: 1, t0: 1, lu: { A: X.pzLineup('MEX').map(p => p.i), H: X.pzLineup('UL').map(p => p.i) }, pit: { A: 0, H: 1 }, ev: [], pc: [], cur: [] };
+  X.pzSetManual(rec);
+  assert.deepEqual([...X.PZ_GAMES[0]], ['MEX', 'UL'], 'el juego anotado va en el lugar destacado');
+  const all = X.PZ_GAMES.flat(); assert.equal(new Set(all).size, 20, 'cada club en un solo juego');
+  const pa = (seq, res, extra = {}) => { let end; for (const t of seq) { const q = X.pzManPitch(rec.cur, t, { x: 0, y: 0 }); rec.cur.push(q); end = X.pzManEnd(q); } return X.pzManAdd(rec, { res: end && end !== 'X' ? end : res, ...extra }); };
+  pa('BSX', 'H1', { play: '8' });
+  pa('BBBB');
+  assert.deepEqual({ ...X.pzCountNow(0) }, { b: 0, s: 0, n: 0, np: 7 }, 'la base por bolas cierra el turno y cuenta los lanzamientos');
+  rec.cur.push(X.pzManPitch(rec.cur, 'B', { x: 0, y: 0 })); X.pzManAdd(rec, { res: 'SB', base: 1 });
+  assert.equal(rec.cur.length, 1, 'el robo no cierra el turno en curso');
+  let e = pa('SX', 'H2', { play: 'L7' });
+  assert.equal(e.runs, 1); assert.match(e.txt, /doble al jardín izquierdo/);
+  pa('WWW'); pa('X', 'FS', { play: 'F9' }); pa('FFX', 'O', { play: '6-3' });
+  let st = X.pzState(0), L = X.pzLine(st.g, st.n);
+  assert.deepEqual({ ...L.R }, { A: 2, H: 0 }); assert.equal(L.cur.half, 'bottom'); assert.equal(L.cur.outs, 0); assert.ok(!st.final);
+  const B = X.pzBox(st.g, st.n);
+  assert.equal(B.A.bat.reduce((a, b) => a + b.r, 0), 2, 'carreras de los bateadores');
+  assert.equal(B.H.pit[0].np, 17, 'lanzamientos del pitcher');
+  assert.ok(X.pzManClash({ b: 1, r: [1, null, null] }) && !X.pzManClash(X.pzManDest([3, 4, null], 'H1')), 'corredores encimados');
+  // Baja de la 1ª (juego de una entrada): el local no alcanza y el juego termina solo
+  pa('X', 'O', { play: 'F8' }); pa('X', 'O', { play: '4-3' });
+  e = X.pzManUndo(rec); assert.equal(rec.cur.length, 1, 'deshacer deja la bola en juego para corregir');
+  X.pzManAdd(rec, { res: 'O', play: '4-3' }); pa('SSS');
+  st = X.pzState(0); L = X.pzLine(st.g, st.n);
+  assert.ok(st.final && L.done, 'final al terminar la última entrada'); assert.ok(rec.t1, 'hora de término');
+  const d = X.pzDecisions(st.g); assert.equal(d.A[0], 'G'); assert.equal(d.H[1], 'P');
+  X.pzSetManual(null); assert.ok(!X.pzState(0).manual, 'al quitarlo vuelve la simulación');
+});
