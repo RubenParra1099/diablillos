@@ -535,7 +535,7 @@ function pzFielding(g, n, s) {
 }
 // Posición en el juego (box score y hoja); en la simulación, la del roster
 function pzPosTxt(g, s, i) { return (g.posTxt && g.posTxt[s][i]) || ROSTERS_DEMO[g[s]].bat[i].pos; }
-const PZ_POSL = ['C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'DH'];
+const PZ_POSL = ['C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'BD'];
 // Lugar en el orden al bat (0 a 8) de un jugador, aunque haya entrado de sustituto o ya haya salido
 function pzSlotOf(g, s, i) {
   if (!g.slotNo) return g.lu[s].indexOf(i);

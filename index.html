@@ -7049,29 +7049,46 @@ async function pzPdf(k) {
     const dl = ['A', 'H'].flatMap(s => Object.entries(dec[s] || {}).map(([i, d]) => `${DEC[d]}: ${pzPlayer(g[s], 'p', +i).n}`));
     if (dl.length) { doc.setFontSize(9); doc.text(pdfSafe(dl.join('   ·   ')), 32, y + 4); y += 14; }
     y += 8;
-    // Bateo y pitcheo de los dos equipos lado a lado: todo el resumen cabe en la primera hoja, sin huecos
+    // Bateo y pitcheo de los dos equipos lado a lado en la primera hoja; el fildeo en la siguiente.
+    // Cada columna arranca en la misma página (si una tabla se pasa de hoja, la otra columna no se recorre)
+    const colW = (W - 64 - 16) / 2;
+    const twoCols = (y0, rh, draw) => {
+      const pg = doc.internal.getCurrentPageInfo().pageNumber; let endPg = pg, endY = y0;
+      ['A', 'H'].forEach((s, ci) => {
+        doc.setPage(pg);
+        const x = 32 + ci * (colW + 16), m = { left: x, right: W - x - colW, bottom: 30 }, TC = pzHex(T[s].c1);
+        const st2 = { ...base.styles, fontSize: rh > 18 ? 8.5 : rh > 13 ? 7.6 : 7, cellPadding: rh > 13 ? 2 : 1.4, minCellHeight: rh, valign: 'middle' }, hd = { ...base.headStyles, fillColor: TC };
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(...TC); doc.text(pdfSafe(T[s].name), x, y0); doc.setTextColor(...INK);
+        draw(s, x, m, st2, hd);
+        const p = doc.internal.getCurrentPageInfo().pageNumber, fy = doc.lastAutoTable.finalY;
+        if (p > endPg || (p === endPg && fy > endY)) { endPg = p; endY = fy; }
+      });
+      doc.setPage(endPg); return endY;
+    };
     y = sec('Bateo y pitcheo', y);
-    const colW = (W - 64 - 16) / 2, y0 = y + 4;
     doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4);
     const NT = { A: doc.splitTextToSize(pdfSafe((r => notesTxt(boxNotes(r.list, r.lob)))(pzNotes(g, st.n, 'A'))), colW), H: doc.splitTextToSize(pdfSafe((r => notesTxt(boxNotes(r.list, r.lob)))(pzNotes(g, st.n, 'H'))), colW) };
-    const resv = Math.max(NT.A.length, NT.H.length) * 8.6 + 22;
-    const rowsN = Math.max(...['A', 'H'].map(s => 11 + 1 + B[s].pit.length)), rh = Math.max(12, Math.min(24, (PH - y0 - 6 - 6 - 40 - resv) / rowsN));
-    ['A', 'H'].forEach((s, ci) => {
-      const x = 32 + ci * (colW + 16), m = { left: x, right: W - x - colW, bottom: 30 }, TC = pzHex(T[s].c1);
-      const st2 = { ...base.styles, fontSize: rh > 18 ? 8.5 : 7.2, cellPadding: 2, minCellHeight: rh, valign: 'middle' }, hd = { ...base.headStyles, fillColor: TC };
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(...TC); doc.text(pdfSafe(T[s].name), x, y0); doc.setTextColor(...INK);
-      doc.autoTable({ ...base, margin: m, startY: y0 + 6, styles: st2, headStyles: hd, head: [['Bateador', 'Pos', 'AB', 'C', 'H', '2B', '3B', 'HR', 'CI', 'BB', 'K', 'AVG']],
-        body: B[s].bat.map(x => { const p = pzPlayer(g[s], 'b', x.i); return [pdfSafe(pzShort(p.n)), pzPosTxt(g, s, x.i), ...[x.ab, x.r, x.h, x.d, x.t, x.hr, x.rbi, x.bb, x.so].map(String), fmtRate(derive({ ...p }).avg)]; }),
+    const resv = Math.max(NT.A.length, NT.H.length) * 8.6 + 22, y1 = y + 4, page1 = doc.internal.getCurrentPageInfo().pageNumber;
+    // Renglones de cada columna: bateadores (con sustitutos), encabezado y totales; lanzadores y su encabezado
+    const rowsN = Math.max(...['A', 'H'].map(s => B[s].bat.length + 2 + B[s].pit.length + 1)), rh1 = Math.max(11, Math.min(24, (PH - y1 - 6 - 6 - 40 - resv) / rowsN));
+    twoCols(y1, rh1, (s, x, m, st2, hd) => {
+      doc.autoTable({ ...base, margin: m, startY: y1 + 6, styles: st2, headStyles: hd, head: [['Bateador', 'Pos', 'AB', 'C', 'H', '2B', '3B', 'HR', 'CI', 'BB', 'K', 'AVG']],
+        body: B[s].bat.map(x => { const p = pzPlayer(g[s], 'b', x.i); return [pdfSafe((x.sub ? '> ' : '') + pzShort(p.n)), pzPosTxt(g, s, x.i), ...[x.ab, x.r, x.h, x.d, x.t, x.hr, x.rbi, x.bb, x.so].map(String), fmtRate(derive({ ...p }).avg)]; }),
         foot: [['Totales', '', ...['ab', 'r', 'h', 'd', 't', 'hr', 'rbi', 'bb', 'so'].map(f => String(B[s].bat.reduce((a, x) => a + x[f], 0))), '']] });
-      doc.autoTable({ ...base, margin: m, startY: doc.lastAutoTable.finalY + 6, styles: st2, headStyles: hd, head: [['Lanzador', 'IP', 'H', 'C', 'CL', 'BB', 'K', 'BG', 'HR', 'BF', 'NP', 'S', 'ERA']],
+      doc.autoTable({ ...base, margin: m, startY: doc.lastAutoTable.finalY + 6, styles: { ...st2, fontSize: Math.min(st2.fontSize, 7.6) }, headStyles: hd, head: [['Lanzador', 'IP', 'H', 'C', 'CL', 'BB', 'K', 'BG', 'HR', 'BF', 'NP', 'S', 'ERA']],
         body: B[s].pit.map(x => { const p = pzPlayer(g[s], 'p', x.i), d = (dec[s] || {})[x.i]; return [pdfSafe(pzShort(p.n) + (d ? ` (${d})` : '')), outsToIp(x.outs), ...[x.h, x.r, x.er, x.bb, x.so, x.hbp, x.hr, x.bf, x.np, x.st].map(String), (p.er * 27 / p.outs).toFixed(2)]; }) });
-      const FL = pzFielding(g, st.n, s);
-      doc.autoTable({ ...base, margin: m, startY: doc.lastAutoTable.finalY + 6, styles: st2, headStyles: hd, head: [['Fildeo', 'Pos', 'PO', 'A', 'E', 'DP']],
-        body: FL.map(r => [pdfSafe(pzShort(pzPlayer(g[s], r.k, r.i).n)), r.pos, ...[r.po, r.a, r.e, r.dp].map(String)]),
-        foot: [['Totales', '', ...['po', 'a', 'e'].map(f => String(FL.reduce((a, r) => a + r[f], 0))), String(g.ev.slice(0, st.n).filter(e => e.side !== s && e.res === 'DP').length)]] });
       doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.setTextColor(...INK); doc.text(NT[s], x, doc.lastAutoTable.finalY + 11);
     });
-    doc.setFont('helvetica', 'italic'); doc.setFontSize(7.6); doc.setTextColor(110); doc.text(pdfSafe(pzInfoTxt(g, st.n)), 32, PH - 34); doc.setTextColor(...INK);
+    doc.setPage(page1); doc.setFont('helvetica', 'italic'); doc.setFontSize(7.6); doc.setTextColor(110); doc.text(pdfSafe(pzInfoTxt(g, st.n)), 32, PH - 34); doc.setTextColor(...INK);
+    // Fildeo de los dos equipos en su propia hoja
+    doc.setPage(doc.internal.getNumberOfPages()); doc.addPage();
+    const y2 = sec('Fildeo', 40) + 4, FL = { A: pzFielding(g, st.n, 'A'), H: pzFielding(g, st.n, 'H') };
+    const rh2 = Math.max(11, Math.min(20, (PH - y2 - 6 - 40) / (Math.max(FL.A.length, FL.H.length) + 2)));
+    twoCols(y2, rh2, (s, x, m, st2, hd) => {
+      doc.autoTable({ ...base, margin: m, startY: y2 + 6, styles: st2, headStyles: hd, head: [['Jugador', 'Pos', 'PO', 'A', 'E', 'DP']],
+        body: FL[s].map(r => [pdfSafe(pzShort(pzPlayer(g[s], r.k, r.i).n)), r.pos, ...[r.po, r.a, r.e, r.dp].map(String)]),
+        foot: [['Totales', '', ...['po', 'a', 'e'].map(f => String(FL[s].reduce((a, r) => a + r[f], 0))), String(g.ev.slice(0, st.n).filter(e => e.side !== s && e.res === 'DP').length)]] });
+    });
     // Hoja de anotación de cada equipo, en su propia página
     ['A', 'H'].forEach(s => {
       doc.addPage(); const sh = pzSheet(g, st.n, s);
@@ -7088,7 +7105,7 @@ async function pzPdf(k) {
         didDrawCell: d => { if (d.section !== 'body' || d.column.index < 2 || d.column.index >= 2 + inns) return; const arr = sh.cells[d.row.index + '_' + (d.column.index - 1)] || []; pdfDiamond(doc, d.cell.x, d.cell.y, d.cell.width, d.cell.height, arr[0], arr.length > 1 ? arr.length - 1 : 0); } });
     });
     const n = doc.internal.getNumberOfPages();
-    for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(120, 120, 125); doc.text(pdfSafe(`BoxScore MX · LMB 2026, simulacion con los rosters de lmb.com.mx · Generado el ${today()}`), 32, PH - 16); doc.text(`Pagina ${i} de ${n}`, W - 32, PH - 16, { align: 'right' }); }
+    for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(120, 120, 125); doc.text(pdfSafe(`BoxScore MX · LMB 2026, ${g.manual ? 'anotado en vivo' : 'simulacion'} con los rosters de lmb.com.mx · Generado el ${today()}`), 32, PH - 16); doc.text(`Pagina ${i} de ${n}`, W - 32, PH - 16, { align: 'right' }); }
   } finally { RED = oldRed; ROSE = oldRose; }
   await saveFile(`${g.A}_vs_${g.H}_box_score_${today()}.pdf`, doc.output('arraybuffer'), 'application/pdf');
 }
