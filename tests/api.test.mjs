@@ -388,6 +388,21 @@ r = await call({ op: 'adminTourDelete', id: tour });
 r = await call(null, { team: tS });
 ok('al borrar el torneo se van sus copias oficiales', !r.games[jg + '_a']);
 
+// Juego anotado en vivo de la pizarra: lo escribe el administrador o el supervisor y lo lee cualquiera
+r = await call(null, { demo: '1' }, { noCookie: true });
+ok('sin juego anotado la pizarra recibe null', r.code === 200 && r.demo === null);
+r = await call({ op: 'demoPut', data: { on: true, v: 3, A: 'MTY', H: 'UL', ev: [] } }, {}, { noCookie: true });
+ok('sin sesión no se puede anotar', r.code === 401);
+r = await call({ op: 'demoPut', data: { on: true, v: 3, A: 'MTY', H: 'UL', ev: [] } });
+ok('el administrador anota el juego', r.code === 200);
+r = await call(null, { demo: '1' }, { noCookie: true });
+ok('cualquiera lo lee sin usuario', r.code === 200 && r.demo.v === 3 && r.demo.H === 'UL');
+r = await call({ op: 'demoPut', data: 'x' });
+ok('datos inválidos se rechazan', r.code === 400);
+r = await call({ op: 'demoPut', data: null });
+r = await call(null, { demo: '1' }, { noCookie: true });
+ok('al quitarlo vuelve la simulación', r.code === 200 && r.demo === null);
+
 // R4 límite de intentos
 await call({ op: 'logout' });
 for (let i = 0; i < 10; i++) { r = await call({ op: 'login', email: 'coach@x.mx', password: 'mala' + i }, {}, { ip: '10.0.0.' + (i + 2) }); }

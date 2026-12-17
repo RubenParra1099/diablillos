@@ -15,6 +15,7 @@ const SECRET = process.env.AUTH_SECRET || crypto.createHash('sha256').update('bs
 const TABLES = { roster: 'bs_roster', games: 'bs_games' };
 const MAX_DOC = 600 * 1024;
 const MAX_LIVE = 96 * 1024;
+const MAX_DEMO = 400 * 1024;
 const SESSION_DAYS = 30;
 const COOKIE = 'bs_session';
 
@@ -65,6 +66,7 @@ async function db() {
       create table if not exists bs_audit (id bigserial primary key, at timestamptz not null default now(), tour_id text, tgame_id text,
         user_id text, user_name text not null default '', op text not null, detail jsonb not null default '{}'::jsonb);
       create index if not exists bs_audit_game on bs_audit(tgame_id, at);
+      create table if not exists bs_demo (id text primary key, data jsonb, updated_at timestamptz not null default now());
     `).then(() => fillSlugs(p)).catch(e => { ready = null; throw e; });
   }
   await ready;
@@ -350,6 +352,11 @@ export default async function handler(req, res) {
         if (!hasPlan(lv.data, 'gold')) fail(404, 'live_gone', 'Este enlace ya no está disponible en el paquete del equipo.');
         return send(res, 200, { live: true, team: { id: lv.team_id, name: lv.name, category: lv.category, ...teamLook(lv.data) }, snap: lv.snap || null, ago: lv.ago }, pubCache(2));
       }
+      // Pizarra: el juego que se está anotando en vivo (demostración), sin usuario
+      if (q0.demo) {
+        const d = (await p.query("select data from bs_demo where id = 'pz'")).rows[0];
+        return send(res, 200, { demo: d && d.data ? d.data : null }, pubCache(1));
+      }
       // Portal del torneo: calendario, resultados, posiciones y líderes, sin usuario
       if (q0.tour) {
         const T = await tourPublic(p, String(q0.tour).slice(0, 80));
@@ -482,6 +489,16 @@ export default async function handler(req, res) {
         }
       }
       return send(res, 200, out);
+    }
+
+    // ---- juego anotado en vivo para la pizarra (demostración): lo anotan el administrador y el supervisor; null lo quita
+    if (op === 'demoPut') {
+      if (!me.isAdmin && !me.isSupervisor) fail(403, 'forbidden', 'Solo el administrador o el supervisor pueden anotar el juego en vivo de la pizarra.');
+      if (b.data !== null && !isObj(b.data)) fail(400, 'bad_request');
+      const json = b.data === null ? null : JSON.stringify(b.data);
+      if (json && json.length > MAX_DEMO) fail(413, 'too_big', 'El juego en vivo es demasiado grande.');
+      await p.query("insert into bs_demo (id, data, updated_at) values ('pz', $1::jsonb, now()) on conflict (id) do update set data = excluded.data, updated_at = now()", [json]);
+      return send(res, 200, { ok: true });
     }
 
     // ---- escritura de datos de un equipo

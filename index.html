@@ -828,6 +828,58 @@ body.ov-mode>*:not(#ovRoot){display:none!important}
 .pa-pcq{display:inline-flex;align-items:center;gap:4px;font:12px var(--f-mono);color:var(--muted)}
 .pa-pcq .pp{width:18px;height:18px;font-size:10px}
 .lv-count{display:block;font:700 12px var(--f-mono);letter-spacing:.04em;margin-top:2px}
+/* Juego anotado en vivo: turno en curso en la transmisión y el anotador */
+.pz-cur{border-top:3px solid #2fb866}
+.pz-cur h2{display:flex;align-items:center;gap:8px}
+.pz-curw{display:grid;grid-template-columns:auto minmax(0,170px) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:640px){.pz-curw{grid-template-columns:auto minmax(0,1fr)}.pz-curw>div:last-child{grid-column:1/-1}}
+.pz-cnt{display:flex;flex-direction:column;gap:8px}
+.pz-cnt>div{display:grid;grid-template-columns:62px 28px auto;align-items:center;gap:6px}
+.pz-cnt span{font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pz-cnt b{font:700 26px var(--f-mono);line-height:1}
+.pz-cnt i{display:flex;gap:4px}.pz-cnt em{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--line-strong)}
+.pz-cnt div:nth-child(1) em.on{background:var(--r1b);border-color:var(--r1b)}.pz-cnt div:nth-child(2) em.on{background:var(--rhr);border-color:var(--rhr)}.pz-cnt div:nth-child(3) em.on{background:var(--ink);border-color:var(--ink)}
+.pz-lastbip{display:flex;flex-direction:column;gap:6px;border:0;background:none;padding:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer;width:100%}
+.pz-lastbip svg{max-width:360px;width:100%;margin:0 auto}
+.pm-intro{display:flex;flex-direction:column;gap:4px}
+.pm-setrow{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.pm-lu .ph h2{display:flex;align-items:center;gap:8px}
+.pm-slot{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:center}
+.pm-slot b{font-family:var(--f-mono);text-align:center;color:var(--muted)}
+.pm-slot select{width:100%;min-width:0}
+.pm-sb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:10px;align-items:center;background:var(--board);color:var(--board-ink);border-radius:10px;padding:10px 14px}
+.pm-t{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;font-weight:700}
+.pm-t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-t b{font:700 28px var(--f-mono)}
+.pm-st{display:flex;align-items:center;gap:10px;font-family:var(--f-mono)}
+@media (max-width:640px){.pm-sb{grid-template-columns:minmax(0,1fr)}}
+.pm-duel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.pm-who{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.pm-who>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pm-who small{font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pm-who .pz-ph{width:54px;height:54px;flex:0 0 auto}
+.pm-who select{margin-top:4px;max-width:100%}
+.pm-cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}
+.pm-cols>div{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media (max-width:900px){.pm-cols{grid-template-columns:minmax(0,1fr)}}
+.pm-count{font:700 30px var(--f-mono);color:var(--accent)}
+.pm-padw,.pm-bipw{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:16px;align-items:start}
+.pm-bipw{grid-template-columns:minmax(0,300px) minmax(0,1fr)}
+@media (max-width:640px){.pm-padw,.pm-bipw{grid-template-columns:minmax(0,1fr)}.pm-padw #pmZone{max-width:220px;margin:0 auto}}
+.pm-padr{display:flex;flex-direction:column;gap:10px;min-width:0}
+.pm-pad .k,.pm-bip .k{display:block;font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.pm-zone,#pmFld svg{cursor:crosshair;touch-action:manipulation}
+.pa-zone .zpend{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-dasharray:3 2}
+.pm-pad .pa-pcb button{min-height:48px;font-size:14px}
+.pm-pad .row .pp{width:18px;height:18px;font-size:10px}
+.pm-bip{border-top:3px solid var(--r2b)}
+.pm-runs{display:flex;flex-direction:column;gap:6px}
+.pm-run{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.pm-run>b{font:600 12px var(--f-mono);min-width:64px;color:var(--muted)}
+.pm-run>span{font-weight:600;min-width:90px}
+.pm-run .seg button:disabled{opacity:.35;cursor:default}
+.pm-prev{margin:0;padding:8px 10px;background:var(--chip);border-radius:6px;font-size:14px}
+.pm-final{border-top:3px solid var(--accent)}
 /* Ventana del turno (simulación) */
 #pzPaDlg .k,.pa-sit .k{font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .pa-who{display:flex;gap:12px;align-items:center;border-left:4px solid var(--c1);padding-left:10px}
@@ -1488,7 +1540,7 @@ body.live .record{display:none!important}
 
   <section id="v-pizarra" class="view" hidden>
     <div class="panel">
-      <div class="row spread"><div><h2>Pizarra en vivo</h2><span class="sub" id="pzSub"></span></div><div class="row" style="align-items:center"><span id="pzNotif"></span><button class="btn sm" id="pzPdfBoard" type="button">Pizarra (PDF)</button><button class="btn sm primary" id="pzMultiBtn" type="button">Multipantalla</button><button class="btn sm plat-only" id="pzHome" type="button">Tus equipos</button></div></div>
+      <div class="row spread"><div><h2>Pizarra en vivo</h2><span class="sub" id="pzSub"></span></div><div class="row" style="align-items:center"><span id="pzNotif"></span><button class="btn sm" id="pzScoreBtn" type="button" hidden>Anotar juego en vivo</button><button class="btn sm" id="pzPdfBoard" type="button">Pizarra (PDF)</button><button class="btn sm primary" id="pzMultiBtn" type="button">Multipantalla</button><button class="btn sm plat-only" id="pzHome" type="button">Tus equipos</button></div></div>
       <p class="sub" style="margin:0">Toca un juego para verlo en vivo y transmitirlo. Marca con ☆ los que quieras seguir al mismo tiempo en la multipantalla. Liga Mexicana de Beisbol 2026, simulación con los rosters de lmb.com.mx.</p>
       <div class="pz-board" id="pzBoard"></div>
     </div>
@@ -1496,8 +1548,15 @@ body.live .record{display:none!important}
 
   <section id="v-pzjuego" class="view" hidden>
     <div class="panel" style="gap:14px">
-      <div class="row spread"><button class="btn sm" id="pzBack" type="button">← Pizarra</button><span class="sub">Simulación · se actualiza sola cada jugada</span></div>
+      <div class="row spread"><button class="btn sm" id="pzBack" type="button">← Pizarra</button><span class="sub" id="pzjSub">Simulación · se actualiza sola cada jugada</span></div>
       <div id="pzGame" style="display:flex;flex-direction:column;gap:14px"></div>
+    </div>
+  </section>
+
+  <section id="v-pzanota" class="view" hidden>
+    <div class="panel" style="gap:14px">
+      <div class="row spread"><button class="btn sm" id="pmBack" type="button">← Pizarra</button><span class="sub">Anotación en vivo · lo que marcas se ve en la pizarra y en la transmisión</span></div>
+      <div id="pmBody" style="display:flex;flex-direction:column;gap:14px"></div>
     </div>
   </section>
 
@@ -2062,7 +2121,7 @@ function startPoll() { clearInterval(apiTimer); apiTimer = setInterval(() => { i
 document.addEventListener('visibilitychange', () => { if (api && me && document.visibilityState === 'visible') apiLoad().catch(() => {}); });
 async function apiCall(body, query = '') {
   let r;
-  try { r = await fetch('/api/data' + query, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: !body && /^\?(tour|tgame|live)=/.test(query) ? 'default' : 'no-store', credentials: 'same-origin' }); }
+  try { r = await fetch('/api/data' + query, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: !body && /^\?(tour|tgame|live|demo)=/.test(query) ? 'default' : 'no-store', credentials: 'same-origin' }); }
   catch { netDown = true; syncBadge(); const e = new Error('Sin conexión'); e.code = 'network'; e.status = 0; throw e; }
   if (netDown) { netDown = false; setTimeout(syncBadge); }
   let j = {}; try { j = await r.json(); } catch {}
@@ -2384,7 +2443,7 @@ $('#teamName').addEventListener('change', e => guarded(() => saveTeam(e.target.v
 // 4 grupos arriba y sus secciones abajo (en el celular no caben 9 pestañas)
 const NAV = { juego: [['captura', 'Box score'], ['juegos', 'Juegos'], ['posiciones', 'Posiciones'], ['pizarra', 'Pizarra']], stats: [['bateo', 'Bateo'], ['pitcheo', 'Pitcheo'], ['fildeo', 'Fildeo']], anal: [['ind', 'Indicadores'], ['proy', 'Proyección']], equipo: [['roster', 'Roster'], ['admin', 'Admin']] };
 const groupOf = v => Object.keys(NAV).find(g => NAV[g].some(x => x[0] === v)) || 'juego';
-const tabOf = v => v === 'posequipo' ? 'posiciones' : v === 'pzjuego' || v === 'pzmulti' ? 'pizarra' : v; // el roster de un club se abre desde Posiciones
+const tabOf = v => v === 'posequipo' ? 'posiciones' : v === 'pzjuego' || v === 'pzmulti' || v === 'pzanota' ? 'pizarra' : v; // el roster de un club se abre desde Posiciones
 const lastIn = {}; let curView = 'captura';
 function renderSubTabs() {
   const g = groupOf(curView), ro = document.body.classList.contains('ro');
@@ -2411,6 +2470,7 @@ function showView(v) {
   if (v === 'admin' && typeof admLoad === 'function') admLoad();
   if (['pizarra', 'pzjuego', 'pzmulti'].includes(v)) setTimeout(() => pzRender());
   if (v === 'torneos') setTimeout(() => renderTorneos());
+  if (v === 'pzanota') setTimeout(() => pmOpen());
 }
 document.querySelectorAll('nav.tabs button[data-g]').forEach(b => b.addEventListener('click', () => { const g = b.dataset.g, ro = document.body.classList.contains('ro'); showView(lastIn[g] || (g === 'juego' && ro ? 'juegos' : NAV[g][0][0])); }));
 $('#subTabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) showView(b.dataset.v); });
@@ -6606,12 +6666,13 @@ async function startOverlay(spec) {
   document.body.insertAdjacentHTML('beforeend', '<div id="ovRoot" class="ov"></div>');
   const [kind, ...rest] = String(spec).split(':'), id = rest.join(':');
   if (kind === 'pz') {
-    const k = pzK(id.toUpperCase());
+    const poll = () => apiCall(null, '?demo=1').then(j => pzSetManual(j.demo)).catch(() => {});
+    await poll(); setInterval(poll, 2000);
     const tick = () => {
-      const now = Date.now(), st = pzState(k, now), g = st.g, L = pzLine(g, st.n), c = L.cur, T = { A: lpTeam(g.A), H: lpTeam(g.H) }, last = st.n ? g.ev[st.n - 1] : null;
+      const k = pzK(id.toUpperCase()), now = Date.now(), st = pzState(k, now), g = st.g, L = pzLine(g, st.n), c = L.cur, T = { A: lpTeam(g.A), H: lpTeam(g.H) }, last = st.n ? g.ev[st.n - 1] : null;
       const cnt = st.final ? null : pzCountNow(k, now), fk = c && (c.half === 'top' ? 'H' : 'A'), p = c ? pzPlayer(g[fk], 'p', c.pit) : null;
       ovPaint({ A: { ab: g.A, c1: T.A.c1, r: L.R.A }, H: { ab: g.H, c1: T.H.c1, r: L.R.H }, fin: st.final, inn: c ? c.inn : 9, half: c ? c.half : 'bottom', outs: c ? c.outs : 3,
-        bases: c ? c.bases.map(b => b != null) : [false, false, false], count: cnt, pitch: p && cnt ? `P ${pzShort(p.n)} · ${cnt.np} LZ` : '', play: last ? last.txt : '', tag: 'Simulación' });
+        bases: c ? c.bases.map(b => b != null) : [false, false, false], count: cnt, pitch: p && cnt ? `P ${pzShort(p.n)} · ${cnt.np} LZ` : '', play: last ? last.txt : '', tag: g.manual ? '' : 'Simulación' });
     };
     tick(); setInterval(tick, 1000); return;
   }
@@ -6737,7 +6798,7 @@ function pzCard(k, big) {
   const row = s => { const t = lpTeam(g[s]), o = s === 'A' ? 'H' : 'A', lead = L.R[s] > L.R[o]; return `<div class="pz-row${lead ? ' lead' : ''}">${pzLogo(t)}<span class="nm">${esc(t.short || t.name)}</span><b>${L.R[s]}</b><span>${L.H[s]}</span><span>${L.E[s]}</span></div>`; };
   const last = st.n ? g.ev[st.n - 1] : null, ab = c ? pzPlayer(g[c.half === 'top' ? 'A' : 'H'], 'b', c.bat) : null, pi = c ? pzPlayer(g[c.half === 'top' ? 'H' : 'A'], 'p', c.pit) : null;
   return `<div class="pz-card${big ? ' feat' : ''}${st.final ? ' fin' : ''}" data-pz="${k}" role="button" tabindex="0" aria-label="Ver ${esc(lpTeam(g.A).name)} contra ${esc(lpTeam(g.H).name)}">
-    <div class="pz-top">${st.final ? '<span class="pz-tag fin">Final</span>' : '<span class="pz-tag"><span class="lv-pulse"></span>En vivo</span>'}<span class="sub">${esc(PZ_PARK[g.H] || '')}</span><button type="button" class="pz-fol" data-pzf="${k}" aria-pressed="${fol}" title="${fol ? 'Quitar de la multipantalla' : 'Agregar a la multipantalla'}">${fol ? '★' : '☆'}</button></div>
+    <div class="pz-top">${st.final ? '<span class="pz-tag fin">Final</span>' : `<span class="pz-tag"><span class="lv-pulse"></span>${g.manual ? 'En vivo · anotado' : 'En vivo'}</span>`}<span class="sub">${esc(PZ_PARK[g.H] || '')}</span><button type="button" class="pz-fol" data-pzf="${k}" aria-pressed="${fol}" title="${fol ? 'Quitar de la multipantalla' : 'Agregar a la multipantalla'}">${fol ? '★' : '☆'}</button></div>
     <div class="pz-mid"><div class="pz-rows"><div class="pz-row hd"><span></span><span></span><b>C</b><span>H</span><span>E</span></div>${row('A')}${row('H')}</div>
       ${c ? `<div class="pz-st"><b>${pzInn(c)}</b>${pzDots(c.outs)}${pzBases(c.bases)}</div>` : `<div class="pz-st"><b>Final</b>${L.L.A.length > 9 ? `<span class="sub">${L.L.A.length} entradas</span>` : ''}</div>`}</div>
     ${big && c ? `<div class="pz-duel"><div>${lpPhoto(ab.mlb, 'sm')}<span><small>Al bat</small>${esc(pzShort(ab.n))}</span></div><div>${lpPhoto(pi.mlb, 'sm')}<span><small>Lanza</small>${esc(pzShort(pi.n))}</span></div></div>` : ''}
@@ -6749,7 +6810,8 @@ function pzRenderBoard() {
   $('#pzBoard').innerHTML = pzCard(PZ_FAV, true) + `<div class="pz-grid">${PZ_GAMES.map((_, k) => k === PZ_FAV ? '' : pzCard(k)).join('')}</div>`;
   $('#pzMultiBtn').textContent = `Multipantalla (${f.length})`;
   const live = PZ_GAMES.filter((_, k) => !pzState(k).final).length;
-  $('#pzSub').textContent = `Jornada simulada · ${live} ${live === 1 ? 'juego' : 'juegos'} en vivo`;
+  $('#pzSub').textContent = `${PZ_MAN ? 'Juego destacado anotado en vivo · ' : 'Jornada simulada · '}${live} ${live === 1 ? 'juego' : 'juegos'} en vivo`;
+  $('#pzScoreBtn').hidden = !pmCan(); $('#pzScoreBtn').textContent = PZ_MAN ? 'Seguir anotando' : 'Anotar juego en vivo';
 }
 // Encabezado del juego: los dos clubes con sus colores y el marcador
 function pzHero(g, L, st) {
@@ -6762,14 +6824,15 @@ function pzRenderGame() {
   const k = pzK(pzCur), st = pzState(k), g = st.g, L = pzLine(g, st.n), c = L.cur, B = pzBox(g, st.n), fin = st.final;
   const T = { A: lpTeam(g.A), H: lpTeam(g.H) }, nm = s => T[s].short || T[s].name;
   pzHero(g, L, st);
+  $('#pzjSub').textContent = g.manual ? 'Anotado en vivo · se actualiza con cada lanzamiento' : 'Simulación · se actualiza sola cada jugada';
   // Cambiar de juego
   const sw = PZ_GAMES.map((m, j) => { const s2 = pzState(j), L2 = pzLine(s2.g, s2.n); return `<button type="button" class="pz-chip${j === k ? ' on' : ''}" data-pz="${j}">${esc(m[0])} ${L2.R.A} · ${esc(m[1])} ${L2.R.H}<small>${s2.final ? 'Final' : pzInn(L2.cur)}</small></button>`; }).join('');
   const bug = `<div class="lv-bug pz-bug"><div class="lv-bteams">${['A', 'H'].map(s => `<span class="nm">${esc(nm(s))}</span><span class="r${L.R[s] > L.R[s === 'A' ? 'H' : 'A'] ? ' lead' : ''}">${L.R[s]}</span>`).join('')}</div>
     ${fin ? '<div class="lv-binn">Final</div>' : `<div class="lv-binn">${pzInn(c)}<span class="lv-dots">${[0, 1, 2].map(i => `<i class="${i < c.outs ? 'on' : ''}"></i>`).join('')}</span></div>${pzBases(c.bases, 'on-board')}`}
-    <div class="lv-bst">${fin ? 'Juego terminado' : '<span class="lv-pulse"></span>En vivo'}<span>${esc(PZ_PARK[g.H] || '')} · simulación</span></div></div>`;
+    <div class="lv-bst">${fin ? 'Juego terminado' : '<span class="lv-pulse"></span>En vivo'}<span>${esc(PZ_PARK[g.H] || '')} · ${g.manual ? 'anotado en vivo' : 'simulación'}</span></div></div>`;
   // Cartel: la última jugada que movió el marcador, o el final
   const last = st.n ? g.ev[st.n - 1] : null;
-  const moment = fin ? `<div class="lv-moment"><span class="k">Final</span><span class="big">Gana ${esc(T[L.R.A > L.R.H ? 'A' : 'H'].name)}</span><span class="sub">${esc(nm('A'))} ${L.R.A}, ${esc(nm('H'))} ${L.R.H}. El siguiente juego empieza en ${Math.max(1, Math.round(st.next / 60000))} min.</span></div>`
+  const moment = fin ? `<div class="lv-moment"><span class="k">Final</span><span class="big">Gana ${esc(T[L.R.A > L.R.H ? 'A' : 'H'].name)}</span><span class="sub">${esc(nm('A'))} ${L.R.A}, ${esc(nm('H'))} ${L.R.H}. ${g.manual ? 'Juego anotado en vivo.' : `El siguiente juego empieza en ${Math.max(1, Math.round(st.next / 60000))} min.`}</span></div>`
     : last && last.runs ? `<div class="lv-moment"><span class="k">${last.pre.half === 'top' ? 'Alta' : 'Baja'} ${last.pre.inn}ª</span><span class="big">${last.res === 'HR' ? (last.runs === 4 ? '¡Grand slam!' : '¡Jonrón!') : last.runs === 1 ? '¡Carrera!' : `¡${last.runs} carreras!`}</span><span class="sub">${esc(last.txt)}</span></div>` : '';
   // Transmitir: el enlace muestra este juego en el mismo momento a quien lo abra
   const link = location.origin + '/#juego-' + g.H;
@@ -6804,19 +6867,27 @@ function pzRenderGame() {
     : '<div class="empty">Por jugarse la primera bola.</div>';
   const tabs = `<div class="lv-seg pz-tabs" role="tablist" aria-label="Vista del juego"><button role="tab" data-pztab="live" aria-pressed="${pzTab !== 'box'}">En vivo</button><button role="tab" data-pztab="box" aria-pressed="${pzTab === 'box'}">Box score</button></div>`;
   const main = pzTab === 'box' ? pzBoxHTML(k, st, L, line)
-    : `<div class="lv-cols"><div class="lv-left">${moment}${field}${bat}<div class="lv-late">${line}${tx}</div></div><div class="lv-right"><section class="panel lv-playsc"><div class="ph"><h2>Jugadas</h2></div><div class="lv-plays">${plays}</div></section></div></div>`;
+    : `<div class="lv-cols"><div class="lv-left">${moment}${g.manual && !fin ? pzCurHTML(g, c) : ''}${field}${bat}${g.manual ? pzLastBipHTML(g, st.n) : ''}<div class="lv-late">${line}${tx}</div></div><div class="lv-right"><section class="panel lv-playsc"><div class="ph"><h2>Jugadas</h2></div><div class="lv-plays">${plays}</div></section></div></div>`;
   $('#pzGame').innerHTML = `<div class="pz-sw" role="group" aria-label="Cambiar de juego">${sw}</div>${bug}${tabs}${main}`;
   if ($('#pzCopy')) $('#pzCopy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Enlace copiado: compártelo para transmitir el juego'); } catch { $('#pzLink').select(); } };
   if ($('#pzPdf')) $('#pzPdf').onclick = () => pzPdf(k);
   if ($('#pzPdfSheet')) $('#pzPdfSheet').onclick = () => pzPdfSheet(k);
 }
 function pzNotesHTML(g, n, s) { const r = pzNotes(g, n, s), a = boxNotes(r.list, r.lob); return a.length ? `<div class="notes">${notesHTML(a)}</div>` : ''; }
-function pzInfoTxt(g, n) { const i = pzInfo(g, n), fin = n >= g.ev.length; return `Inicio ${i.start}${i.min ? ` · ${fin ? 'Duración' : 'Llevan'} ${fmtDur(i.min)}${fin ? '' : ' de juego'}` : ''}${i.att ? ' · Asistencia ' + i.att.toLocaleString('en-US') : ''} · datos simulados`; }
+function pzInfoTxt(g, n) { const i = pzInfo(g, n), fin = !g.now && n >= g.ev.length; return `Inicio ${i.start}${i.min ? ` · ${fin ? 'Duración' : 'Llevan'} ${fmtDur(i.min)}${fin ? '' : ' de juego'}` : ''}${i.att ? ' · Asistencia ' + i.att.toLocaleString('en-US') : ''} · ${g.manual ? 'anotado en vivo' : 'datos simulados'}`; }
 // Pestaña Box score: el resumen del juego y la hoja de anotación de los dos equipos, como la que llena el coach en la app
 // Cuenta final del turno (bolas-strikes antes del último lanzamiento si fue en juego)
 function pzCount(g, ix) { const L = pzPitches(g)[ix].list, q = L[L.length - 1]; return `${Math.min(q.b, 3)}-${Math.min(q.s, 2)}`; }
 // Ventana del turno (simulación): cómo se comportó cada turno, lanzamiento por lanzamiento, como en la ventana del turno de un juego real
 let pzPa = null;
+// Zona de strike vista por el umpire con cada lanzamiento numerado; pend: el lugar tocado para el siguiente (anotador)
+const pzZx = x => (80 + Math.max(-1.9, Math.min(1.9, x)) * 34).toFixed(1), pzZy = y => (92 - Math.max(-1.75, Math.min(1.75, y)) * 44).toFixed(1);
+function pzZoneSVG(list, pend, cls = '') {
+  const grid = [1, 2].map(i => `<line x1="${46 + i * 68 / 3}" y1="48" x2="${46 + i * 68 / 3}" y2="136"/><line x1="46" y1="${48 + i * 88 / 3}" x2="114" y2="${48 + i * 88 / 3}"/>`).join('');
+  return `<svg class="pa-zone ${cls}" viewBox="0 0 160 190" role="img" aria-label="Zona de strike con ${list.length} lanzamientos"><rect x="0" y="0" width="160" height="190" fill="transparent"/><rect x="46" y="48" width="68" height="88" class="z"/><g class="zg">${grid}</g>
+    <path d="M62 172 h36 l-4 8 h-28 Z" class="plate"/>${list.map((q, j) => `<g class="pp-${q.t}"><circle cx="${pzZx(q.x)}" cy="${pzZy(q.y)}" r="8.5"/><text x="${pzZx(q.x)}" y="${(+pzZy(q.y) + 3.4).toFixed(1)}" text-anchor="middle">${j + 1}</text></g>`).join('')}
+    ${pend ? `<circle class="zpend" cx="${pzZx(pend.x)}" cy="${pzZy(pend.y)}" r="9"/>` : ''}</svg>`;
+}
 const PZ_PT = { B: 'Bola', S: 'Strike cantado', W: 'Strike tirándole', F: 'Foul', X: 'En juego', G: 'Golpe' };
 const pzResBig = e => ({ H1: 'Sencillo', H2: 'Doble', H3: 'Triple', HR: e.runs === 4 ? '¡Grand slam!' : '¡Jonrón!', BB: 'Base por bolas', BG: 'Golpeado por lanzamiento', E: 'Embasado por error', K: 'Ponche tirándole', KC: 'Ponche cantado', O: 'Out', DP: 'Doble play', FS: 'Fly de sacrificio' })[e.res] || e.res;
 function pzPaOpen(idx) {
@@ -6829,7 +6900,7 @@ function pzPaRender() {
   const { g, n, idx } = pzPa, e = g.ev[idx], pcAll = pzPitches(g), pc = pcAll[idx], bk = e.side, fk = bk === 'A' ? 'H' : 'A';
   const T = { A: lpTeam(g.A), H: lpTeam(g.H) }, nm = s => T[s].short || T[s].name, b = pzPlayer(g[bk], 'b', e.who), p = pzPlayer(g[fk], 'p', e.pre.pit);
   const si = g.lu[bk].indexOf(e.who), out = e.outs > e.pre.outs ? e.outs : 0, reach = pzReach(g, idx, n);
-  const pa = { res: e.res, play: e.play || '', out, rbi: e.rbi, reach, sb: 0, cs: false };
+  const pa = { res: e.res, play: e.play || '', out, rbi: e.rbi, reach, sb: 0, cs: false, ...(e.loc ? { loc: e.loc } : {}) };
   const pas = []; for (let k = 0; k < n; k++) if (pcAll[k]) pas.push(k);
   const at = pas.indexOf(idx), prev = pas[at - 1], next = pas[at + 1];
   const mine = pas.filter(k => g.ev[k].side === bk && g.ev[k].who === e.who);
@@ -6838,15 +6909,12 @@ function pzPaRender() {
   const run = i => i == null ? '' : pzShort(pzPlayer(g[bk], 'b', i).n);
   const sit = (lab, outs, bases, sc, note) => `<div class="pa-sit"><span class="k">${lab}</span><div class="row" style="gap:10px;align-items:center">${bases ? pzBases(bases) : ''}<span class="lv-dots" aria-label="${outs} outs">${[0, 1, 2].map(i => `<i class="${i < outs ? 'on' : ''}"></i>`).join('')}</span><b>${outs} out${outs === 1 ? '' : 's'}</b></div>
     <span class="sub">${esc(nm('A'))} ${sc.A} · ${esc(nm('H'))} ${sc.H}</span>${bases && bases.some(x => x != null) ? `<span class="sub">${bases.map((r, i) => r != null ? `${i + 1}ª ${esc(run(r))}` : '').filter(Boolean).join(' · ')}</span>` : ''}${note ? `<span class="sub">${note}</span>` : ''}</div>`;
-  const endNote = e.outs >= 3 ? 'Se acaba la entrada' : !nx ? 'Termina el juego' : '';
-  const before = sit('Antes', e.pre.outs, e.pre.bases, e.pre.score), after = sit('Después', Math.min(3, e.outs), same ? nx.pre.bases : null, e.score, endNote);
+  const endNote = e.outs >= 3 ? 'Se acaba la entrada' : !nx && !g.now ? 'Termina el juego' : '';
+  const before = sit('Antes', e.pre.outs, e.pre.bases, e.pre.score), after = sit('Después', Math.min(3, e.outs), same ? nx.pre.bases : e.post && e.outs < 3 ? e.post : null, e.score, endNote);
   // Zona de strike vista por el umpire, con cada lanzamiento numerado
-  const zx = x => (80 + Math.max(-1.9, Math.min(1.9, x)) * 34).toFixed(1), zy = y => (92 - Math.max(-1.75, Math.min(1.75, y)) * 44).toFixed(1);
-  const grid = [1, 2].map(i => `<line x1="${46 + i * 68 / 3}" y1="48" x2="${46 + i * 68 / 3}" y2="136"/><line x1="46" y1="${48 + i * 88 / 3}" x2="114" y2="${48 + i * 88 / 3}"/>`).join('');
-  const zone = `<svg class="pa-zone" viewBox="0 0 160 190" role="img" aria-label="Zona de strike con ${pc.list.length} lanzamientos"><rect x="46" y="48" width="68" height="88" class="z"/><g class="zg">${grid}</g>
-    <path d="M62 172 h36 l-4 8 h-28 Z" class="plate"/>${pc.list.map((q, j) => `<g class="pp-${q.t}"><circle cx="${zx(q.x)}" cy="${zy(q.y)}" r="8.5"/><text x="${zx(q.x)}" y="${(+zy(q.y) + 3.4).toFixed(1)}" text-anchor="middle">${j + 1}</text></g>`).join('')}</svg>`;
+  const zone = pzZoneSVG(pc.list);
   const last = pc.list.length - 1, lastLab = e.res === 'BB' ? 'Bola 4' : e.res === 'K' ? 'Ponche tirándole' : e.res === 'KC' ? 'Ponche cantado' : e.res === 'BG' ? 'Golpe' : 'En juego · ' + pzResBig(e).replace(/[¡!]/g, '');
-  const plist = `<ol class="pa-pl">${pc.list.map((q, j) => `<li><i class="pp pp-${q.t}">${j + 1}</i><span>${esc(q.ty)} <small>${q.mph} mph</small></span><b>${j === last ? esc(lastLab) : PZ_PT[q.t]}</b><small class="cnt">${j === last && q.t === 'X' ? '' : `${Math.min(q.b, 3)}-${Math.min(q.s, 2)}`}</small></li>`).join('')}</ol>`;
+  const plist = `<ol class="pa-pl">${pc.list.map((q, j) => `<li><i class="pp pp-${q.t}">${j + 1}</i><span>${esc(q.ty || 'Lanzamiento')}${q.mph ? ` <small>${q.mph} mph</small>` : ''}</span><b>${j === last ? esc(lastLab) : PZ_PT[q.t]}</b><small class="cnt">${j === last && q.t === 'X' ? '' : `${Math.min(q.b, 3)}-${Math.min(q.s, 2)}`}</small></li>`).join('')}</ol>`;
   // Dónde cayó la bola (aproximado por la jugada, como en el mapa de batazos)
   let field = '';
   if (!NO_BIP.includes(e.res)) {
@@ -6855,7 +6923,7 @@ function pzPaRender() {
   }
   const sc = e.sc.map(i => pzShort(pzPlayer(g[bk], 'b', i).n));
   const facts = [['Resultado', e.res], ['Jugada', pa.play || '—'], ['Llegó hasta', ['—', '1ª', '2ª', '3ª', 'Anotó'][reach]], ['Out número', out || '—'], ['CI', e.rbi || '—'], ['Lanzamientos', pc.list.length]];
-  $('#pzPaBody').innerHTML = `<div class="row spread"><span class="sub">${e.pre.half === 'top' ? 'Alta' : 'Baja'} ${e.pre.inn}ª · ${esc(T[bk].name)} al bat · Turno ${si + 1} · simulación</span><button type="button" class="btn sm" id="pzPaClose">Cerrar</button></div>
+  $('#pzPaBody').innerHTML = `<div class="row spread"><span class="sub">${e.pre.half === 'top' ? 'Alta' : 'Baja'} ${e.pre.inn}ª · ${esc(T[bk].name)} al bat · Turno ${si + 1} · ${g.manual ? 'anotado en vivo' : 'simulación'}</span><button type="button" class="btn sm" id="pzPaClose">Cerrar</button></div>
     <div class="pa-who" style="--c1:${T[bk].c1}"><button type="button" class="pz-phb" data-lp="${esc(g[bk])}|b|${e.who}">${lpPhoto(b.mlb, 'pz-ph')}</button><div style="min-width:0"><h2>${esc(b.n)}</h2><div class="sub">#${esc(b.num)} · ${esc(b.pos)} · batea ${b.bats === 'Z' ? 'zurdo' : 'derecho'}</div>
       <div class="sub">vs <button type="button" class="lp-open" data-lp="${esc(g[fk])}|p|${e.pre.pit}">${esc(p.n)}</button> (${esc(nm(fk))}, lanza ${p.thr === 'Z' ? 'zurdo' : 'derecho'}) · lanzamientos ${pc.from} a ${pc.to} de su juego</div></div></div>
     ${mine.length > 1 ? `<div class="pa-tabs pa-mine"><span class="sub">Sus turnos hoy</span>${mine.map(k => `<button type="button" class="btn sm${k === idx ? ' on' : ''}" data-pzpa="${k}">${g.ev[k].pre.inn}ª · ${esc(g.ev[k].res)}</button>`).join('')}</div>` : ''}
@@ -6907,7 +6975,7 @@ async function pzPdf(k) {
     doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(20);
     doc.text(pdfSafe(`${T.A.name} ${L.R.A} - ${L.R.H} ${T.H.name}`), W / 2, 34, { align: 'center' });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
-    doc.text(pdfSafe(`${st.final ? 'Final' : 'En vivo, ' + (L.cur.half === 'top' ? 'alta' : 'baja') + ' de la ' + L.cur.inn + 'a'} · ${PZ_PARK[g.H] || ''} · Liga Mexicana de Beisbol 2026 · Simulacion`), W / 2, 54, { align: 'center' });
+    doc.text(pdfSafe(`${st.final ? 'Final' : 'En vivo, ' + (L.cur.half === 'top' ? 'alta' : 'baja') + ' de la ' + L.cur.inn + 'a'} · ${PZ_PARK[g.H] || ''} · Liga Mexicana de Beisbol 2026 · ${g.manual ? 'Anotado en vivo' : 'Simulacion'}`), W / 2, 54, { align: 'center' });
     doc.setTextColor(...INK);
     const base = { theme: 'grid', margin: { left: 32, right: 32, bottom: 30 }, styles: { fontSize: 8, cellPadding: 2.6, halign: 'center', lineColor: [215, 215, 220], lineWidth: .5, textColor: INK },
       headStyles: { fillColor: C1, textColor: 255, fontStyle: 'bold' }, footStyles: { fillColor: soft, textColor: INK, fontStyle: 'bold' }, columnStyles: { 0: { halign: 'left' } } };
@@ -6998,7 +7066,7 @@ async function pzPdfSheet(k) {
       doc.setFontSize(22); doc.text(`${L.R[s]} - ${L.R[o]}`, W - 32, 30, { align: 'right' });
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text(pdfSafe(`vs ${T[o].name} · ${estado}`), W - 32, 46, { align: 'right' });
       doc.setTextColor(...INK); doc.setFontSize(8.5);
-      doc.text(pdfSafe(`Liga Mexicana de Beisbol 2026 · Juego ${k + 1} de la jornada · ${today()} · ${PZ_PARK[g.H] || 'Estadio de ' + T.H.name} · ${s === 'A' ? 'Visitante' : 'Local'} · Simulacion con los rosters de lmb.com.mx`), 32, 78);
+      doc.text(pdfSafe(`Liga Mexicana de Beisbol 2026 · Juego ${k + 1} de la jornada · ${today()} · ${PZ_PARK[g.H] || 'Estadio de ' + T.H.name} · ${s === 'A' ? 'Visitante' : 'Local'} · ${g.manual ? 'Anotado en vivo' : 'Simulacion'} con los rosters de lmb.com.mx`), 32, 78);
       // La hoja: filas altas y casillas grandes para que se lea bien
       const sh = pzSheet(g, st.n, s), tot = 7, nameW = 150, numW = 18;
       const innW = Math.min(58, (W - 64 - nameW - numW - tot * 24) / inns), rowH = Math.min(innW, 36); // deja lugar abajo para los lanzadores, la firma y la simbología
@@ -7182,6 +7250,210 @@ $('#pzPdfBoard').addEventListener('click', () => pzPdfBoard());
 $('#pzBack').addEventListener('click', () => showView('pizarra'));
 $('#pzMultiBack').addEventListener('click', () => showView('pizarra'));
 $('#pzHome').addEventListener('click', () => { showView('inicio'); renderHome(); });
+/* ---------- Juego anotado en vivo para la pizarra (js/pizarra.js, pzMan*) ----------
+   El administrador o el supervisor eligen dos clubes y sus lineups y anotan lanzamiento por lanzamiento: la cuenta, el lugar en la zona,
+   el tipo y la velocidad (opcionales), y en cada batazo dónde cayó la bola, el resultado y a dónde llegó cada corredor. Cada cambio se sube
+   al servidor (op demoPut) y la pizarra, la transmisión y el overlay de todos lo leen (?demo=1) cada pocos segundos. */
+// Juego en vivo que ven los demás: se pide al servidor mientras se ve la pizarra
+let pzManKey = '';
+async function pzManPoll() {
+  try {
+    const j = await apiCall(null, '?demo=1'), rec = j.demo, key = rec && rec.on ? rec.t0 + ':' + rec.v : '';
+    if (key === pzManKey || (curView === 'pzanota' && PM.rec)) return;
+    pzManKey = key; pzSetManual(rec); pzRender();
+  } catch {}
+}
+setInterval(() => { if (document.visibilityState === 'visible' && ['pizarra', 'pzjuego', 'pzmulti', 'inicio', 'posequipo'].includes(curView)) pzManPoll(); }, 2500);
+pzManPoll();
+const pmCan = () => typeof me !== 'undefined' && !!me && (me.isAdmin || me.isSupervisor);
+// Turno en curso en la transmisión: la cuenta y cada lanzamiento en la zona, como los va marcando el anotador
+function pzCurHTML(g, c) {
+  const L = (PZ_MAN && PZ_MAN.cur) || [], q = L[L.length - 1], bk = c.half === 'top' ? 'A' : 'H', fk = bk === 'A' ? 'H' : 'A';
+  const bt = pzPlayer(g[bk], 'b', c.bat), p = pzPlayer(g[fk], 'p', c.pit), np = pzManNp(g) + L.length;
+  const box = (lab, v, max) => `<div><span>${lab}</span><b>${v}</b><i>${Array.from({ length: max }, (_, j) => `<em class="${j < v ? 'on' : ''}"></em>`).join('')}</i></div>`;
+  return `<section class="panel pz-cur"><div class="ph"><h2><span class="lv-pulse"></span> Turno en curso</h2><span class="sub">${esc(pzShort(bt.n))} vs ${esc(pzShort(p.n))} · ${np} ${np === 1 ? 'lanzamiento' : 'lanzamientos'} del pitcher</span></div>
+    <div class="pz-curw"><div class="pz-cnt">${box('Bolas', q ? Math.min(q.b, 3) : 0, 3)}${box('Strikes', q ? Math.min(q.s, 2) : 0, 2)}${box('Outs', c.outs, 2)}</div>
+    <div class="pz-curz">${pzZoneSVG(L)}</div>
+    <div>${L.length ? `<ol class="pa-pl">${L.map((x, j) => `<li><i class="pp pp-${x.t}">${j + 1}</i><span>${esc(x.ty || 'Lanzamiento')}${x.mph ? ` <small>${x.mph} mph</small>` : ''}</span><b>${PZ_PT[x.t]}</b><small class="cnt">${Math.min(x.b, 3)}-${Math.min(x.s, 2)}</small></li>`).reverse().join('')}</ol>` : '<div class="empty">Esperando el primer lanzamiento.</div>'}</div></div></section>`;
+}
+// Último batazo del juego anotado: dónde cayó la bola, con su trayectoria
+function pzLastBipHTML(g, n) {
+  for (let k = n - 1; k >= 0; k--) {
+    const e = g.ev[k]; if (e.res === 'SB' || e.res === 'CS' || NO_BIP.includes(e.res)) continue;
+    const pt = sprayPoint({ res: e.res, play: e.play || '', loc: e.loc }, g.A + g.H + k); if (!pt) return '';
+    const b = pzPlayer(g[e.side], 'b', e.who), [x, y] = scPt(pt.a, pt.d), [, col, kind] = SC_RES[pt.cat];
+    return `<section class="panel"><div class="ph"><h2>Último batazo</h2><span class="sub">${e.pre.half === 'top' ? 'Alta' : 'Baja'} ${e.pre.inn}ª${pt.approx ? ' · aproximado por la jugada' : ''}</span></div>
+      <button type="button" class="pz-lastbip" data-pzpa="${k}" title="Ver el turno">${scField(`<g class="sc-tr" aria-hidden="true">${scTrailPath({ a: pt.a, d: pt.d, cat: pt.cat, play: e.play }, b.bats, col, 0)}</g><circle cx="${x}" cy="${y}" r="16" fill="var(--accent)" fill-opacity=".18"/>${scShape(kind, x, y, 7, col)}`, 'Último batazo')}<span>${esc(e.txt)}</span></button></section>`;
+  }
+  return '';
+}
+
+// ---- Anotador
+const PM = { rec: null, setup: null, zone: null, ty: '', mph: '', bip: null, sending: false, dirty: false };
+const PM_RES = [['H1', 'Sencillo'], ['H2', 'Doble'], ['H3', 'Triple'], ['HR', 'Jonrón'], ['O', 'Out'], ['DP', 'Doble play'], ['FS', 'Fly de sacrificio'], ['E', 'Error']];
+const pmBat = (ab, i) => ROSTERS_DEMO[ab].bat[i], pmPit = (ab, i) => ROSTERS_DEMO[ab].pit[i];
+async function pmOpen() {
+  if (!pmCan()) { pmRender(); return; }
+  if (!PM.sending && !PM.dirty) {
+    try { const j = await apiCall(null, '?demo=1&t=' + Date.now()); PM.rec = j.demo && j.demo.on ? j.demo : null; } catch (e) { toast(e.message); }
+    if (PM.rec) { PM.rec.cur = PM.rec.cur || []; PM.rec.pc = PM.rec.pc || []; pzSetManual(PM.rec); }
+  }
+  pmRender();
+}
+// Sube el juego: uno a la vez; si hubo cambios mientras se subía, se sube otra vez al terminar
+async function pmSave() {
+  if (PM.sending) { PM.dirty = true; return; }
+  PM.sending = true; PM.dirty = false;
+  try { await apiCall({ op: 'demoPut', data: PM.rec }); } catch (e) { toast('No se pudo subir la jugada: ' + e.message); PM.dirty = true; setTimeout(pmSave, 3000); }
+  PM.sending = false;
+  if (PM.dirty) pmSave();
+}
+function pmChange(bump = true) { if (bump) PM.rec.v = (PM.rec.v || 0) + 1; pzSetManual(PM.rec); pzManKey = PM.rec.t0 + ':' + PM.rec.v; pmSave(); pmRender(); }
+function pmSetupFor(A, H) {
+  const lu = ab => pzLineup(ab).map(p => p.i), sp = ab => Math.max(0, ROSTERS_DEMO[ab].pit.findIndex(p => p.role === 'AB'));
+  const s = PM.setup || {};
+  PM.setup = { A, H, inns: s.inns || 9, park: PZ_PARK0[H] || '', lu: { A: lu(A), H: lu(H) }, pit: { A: sp(A), H: sp(H) } };
+}
+function pmSetupHTML() {
+  if (!PM.setup) pmSetupFor(PZ_BASE[PZ_FAV][0], PZ_BASE[PZ_FAV][1]);
+  const S0 = PM.setup, clubs = Object.keys(ROSTERS_DEMO).sort((a, b) => lpTeam(a).name.localeCompare(lpTeam(b).name));
+  const sel = (id, v) => `<select id="${id}">${clubs.map(ab => `<option value="${ab}"${ab === v ? ' selected' : ''}>${esc(lpTeam(ab).name)}</option>`).join('')}</select>`;
+  const lineup = s => { const ab = S0[s], R = ROSTERS_DEMO[ab];
+    return `<section class="panel pm-lu"><div class="ph"><h2>${pzLogo(lpTeam(ab))} ${esc(lpTeam(ab).name)}</h2><span class="sub">${s === 'A' ? 'Visitante' : 'Local'}</span></div>
+      ${S0.lu[s].map((i, j) => `<label class="pm-slot"><b>${j + 1}</b><select data-pmlu="${s}|${j}">${R.bat.map((p, k) => `<option value="${k}"${k === i ? ' selected' : ''}>#${esc(p.num)} ${esc(p.n)} · ${esc(p.pos)}</option>`).join('')}</select></label>`).join('')}
+      <label class="pm-slot"><b>P</b><select data-pmsp="${s}">${R.pit.map((p, k) => `<option value="${k}"${k === S0.pit[s] ? ' selected' : ''}>#${esc(p.num)} ${esc(p.n)} · ${p.role === 'AB' ? 'abridor' : p.role === 'CE' ? 'cerrador' : 'relevista'}</option>`).join('')}</select></label></section>`; };
+  return `<div class="pm-intro"><h2 style="margin:0">Anotar un juego en vivo</h2><p class="sub" style="margin:0">Elige los dos clubes y sus lineups. Al empezar, el juego toma el lugar destacado de la pizarra y todos ven en la transmisión cada lanzamiento y cada batazo que anotes.</p></div>
+    <div class="pm-setrow"><label class="f">Visitante${sel('pmA', S0.A)}</label><label class="f">Local${sel('pmH', S0.H)}</label>
+      <label class="f">Entradas<select id="pmInns">${[9, 7, 5].map(n => `<option${n === S0.inns ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label class="f" style="flex:1 1 200px">Estadio<input id="pmPark" value="${esc(S0.park)}" maxlength="60" placeholder="Estadio de ${esc(lpTeam(S0.H).name)}"></label></div>
+    <div class="pz-box">${lineup('A')}${lineup('H')}</div>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn primary" id="pmStart">Empezar juego</button></div>`;
+}
+function pmConsoleHTML() {
+  const rec = PM.rec, s = pzManNow(rec), g = pzManGame(rec), T = { A: lpTeam(rec.A), H: lpTeam(rec.H) }, nm = x => T[x].short || T[x].name;
+  const link = location.origin + '/#juego-' + rec.H, B = pzBox(g, g.ev.length);
+  const sb = `<div class="pm-sb" style="--ca:${T.A.c1};--ch:${T.H.c1}">${['A', 'H'].map(x => `<div class="pm-t">${pzLogo(T[x])}<span>${esc(nm(x))}</span><b>${s.score[x]}</b></div>`).join('')}
+    <div class="pm-st">${s.over ? '<b>Final</b>' : `<b>${pzInn(s)}</b>${pzDots(s.outs)}${pzBases(s.bases)}`}</div></div>`;
+  const plays = g.ev.slice(-8).reverse().map(e => `<div class="lv-play${e.runs ? ' score' : ''}${e.side === 'A' ? ' them' : ''}"><span class="lv-pn">${e.pre.half === 'top' ? '▲' : '▼'}${e.pre.inn}</span><div>${esc(e.txt)}</div><span class="lv-runs">${e.runs ? '+' + e.runs : ''}</span></div>`).join('') || '<div class="empty">Todavía no hay jugadas.</div>';
+  const tools = `<section class="panel"><div class="ph"><h2>Últimas jugadas</h2><button type="button" class="btn sm" id="pmUndoPlay"${g.ev.length ? '' : ' disabled'}>Deshacer última jugada</button></div><div class="lv-plays">${plays}</div></section>
+    <section class="panel pz-tx"><div class="ph"><h2>Lo que ven los demás</h2></div><p class="lv-note" style="margin:0">Con este enlace cualquiera sigue el juego, sin usuario, con cada lanzamiento y cada batazo.</p>
+      <div class="row" style="gap:8px"><input readonly value="${esc(link)}" style="flex:1 1 220px;min-width:0" aria-label="Enlace de la transmisión"><button type="button" class="btn sm" data-copy="${esc(link)}">Copiar</button><a class="btn sm primary" href="${esc(link)}" target="_blank" rel="noopener">Ver transmisión ↗</a></div>
+      <div class="row" style="gap:8px"><input readonly value="${esc(ovLink('pz:' + rec.H))}" style="flex:1 1 220px;min-width:0" aria-label="Marcador para OBS"><button type="button" class="btn sm" data-copy="${esc(ovLink('pz:' + rec.H))}">Copiar marcador OBS</button></div></section>
+    <div class="row spread"><button type="button" class="btn sm danger" id="pmOff">Quitar de la pizarra</button>${s.over ? '<button type="button" class="btn sm primary" id="pmNew">Anotar otro juego</button>' : '<button type="button" class="btn sm" id="pmEnd">Terminar juego</button>'}</div>`;
+  if (s.over) return `${sb}<section class="panel pm-final"><h2 style="margin:0">Final: ${esc(nm('A'))} ${s.score.A}, ${esc(nm('H'))} ${s.score.H}</h2><p class="sub" style="margin:0">El juego queda como Final en la pizarra hasta que anotes otro o lo quites. Si fue un error, deshaz la última jugada.</p></section>${tools}`;
+  const bt = pmBat(rec[s.bk], s.bat), pt = pmPit(rec[s.fk], s.pit), bl = B[s.bk].bat.find(x => x.i === s.bat) || { ab: 0, h: 0, rbi: 0 };
+  const cur = rec.cur || [], q = cur[cur.length - 1], np = pzManNp(g) + cur.length, bipOpen = pzManEnd(q) === 'X';
+  if (bipOpen && !PM.bip) PM.bip = { res: '', play: '', loc: null, dest: null, rbi: null, auto: true };
+  if (!bipOpen) PM.bip = null;
+  const ars = pzArsenal(pt);
+  const duel = `<div class="pm-duel"><div class="pm-who">${lpPhoto(bt.mlb, 'pz-ph')}<div><small>Al bat · ${esc(nm(s.bk))}</small><b>${esc(bt.n)}</b><span class="sub">#${esc(bt.num)} · ${esc(bt.pos)} · batea ${bt.bats === 'Z' ? 'zurdo' : 'derecho'} · hoy ${bl.h} de ${bl.ab}${bl.rbi ? `, ${bl.rbi} CI` : ''}</span></div></div>
+    <div class="pm-who">${lpPhoto(pt.mlb, 'pz-ph')}<div><small>Lanza · ${esc(nm(s.fk))}</small><b>${esc(pt.n)}</b><span class="sub">${np} ${np === 1 ? 'lanzamiento' : 'lanzamientos'} · lanza ${pt.thr === 'Z' ? 'zurdo' : 'derecho'}</span>
+      <select id="pmPitCh" aria-label="Cambiar de pitcher"><option value="">Cambiar pitcher…</option>${ROSTERS_DEMO[rec[s.fk]].pit.map((p, k) => k === s.pit ? '' : `<option value="${k}">#${esc(p.num)} ${esc(p.n)}</option>`).join('')}</select></div></div></div>`;
+  const cnt = q ? `${Math.min(q.b, 3)}-${Math.min(q.s, 2)}` : '0-0';
+  const pad = `<section class="panel pm-pad"><div class="ph"><h2>Lanzamiento ${cur.length + 1}</h2><span class="pm-count" aria-label="Cuenta">${cnt}</span></div>
+    <div class="pm-padw"><div><span class="k">Toca dónde pasó (opcional)</span><div id="pmZone">${pzZoneSVG(cur, PM.zone, 'pm-zone')}</div></div>
+    <div class="pm-padr"><div><span class="k">Tipo (opcional)</span><div class="seg" id="pmTy">${ars.map(a => `<button type="button" data-pmty="${esc(a.ty)}" aria-pressed="${PM.ty === a.ty}">${esc(a.ty)}</button>`).join('')}</div></div>
+      <label class="f">Velocidad, mph (opcional)<input id="pmMph" type="number" inputmode="numeric" min="40" max="110" value="${esc(PM.mph)}" style="width:110px"></label>
+      <div class="pa-pcb" id="pmPc">${['B', 'S', 'W', 'F', 'X', 'G'].map(t => `<button type="button" data-pmp="${t}"${bipOpen ? ' disabled' : ''}><i class="pp pp-${t}"></i>${PZ_PT[t]}</button>`).join('')}</div>
+      <div class="row spread"><span class="sub">${cur.length ? cur.map((x, j) => `<i class="pp pp-${x.t}" title="${PZ_PT[x.t]}">${j + 1}</i>`).join(' ') : 'La cuarta bola, el tercer strike y el golpe se anotan solos.'}</span><button type="button" class="btn sm" id="pmUndoPitch"${cur.length ? '' : ' disabled'}>Deshacer lanzamiento</button></div></div></div></section>`;
+  const steals = !bipOpen && s.bases.some(x => x != null) ? `<section class="panel"><div class="ph"><h2>Corredores</h2></div><div class="pm-runs">${s.bases.map((x, i) => x == null ? '' : `<div class="pm-run"><b>${i + 1}ª</b><span>${esc(pzShort(pmBat(rec[s.bk], x).n))}</span>${i === 2 || s.bases[i + 1] == null ? `<button type="button" class="btn sm" data-pmsb="${i}">Se roba ${i === 2 ? 'home' : (i + 2) + 'ª'}</button><button type="button" class="btn sm" data-pmcs="${i}">Atrapado robando</button>` : ''}</div>`).join('')}</div></section>` : '';
+  return `${sb}${duel}<div class="pm-cols"><div>${pad}${bipOpen ? pmBipHTML(s) : ''}${steals}</div><div>${tools}</div></div>`;
+}
+// Batazo: dónde cayó, el resultado, la jugada y a dónde llegó cada corredor
+function pmBipHTML(s) {
+  const b = PM.bip, rec = PM.rec, bt = pmBat(rec[s.bk], s.bat);
+  let mk = '';
+  if (b.loc) { const [x, y] = scPt(b.loc.a, b.loc.d), cat = sprayCat(b.res || 'O'), [, col, kind] = SC_RES[cat]; mk = `<g class="sc-tr" aria-hidden="true">${scTrailPath({ a: b.loc.a, d: b.loc.d, cat, play: b.play }, bt.bats, col, 0)}</g><circle cx="${x}" cy="${y}" r="16" fill="var(--accent)" fill-opacity=".18"/>${scShape(kind, x, y, 7, col)}`; }
+  const opts = [[0, 'Out'], [1, '1ª'], [2, '2ª'], [3, '3ª'], [4, 'Anota']];
+  const row = (lab, who, cur, min, key) => `<div class="pm-run"><b>${lab}</b><span>${esc(pzShort(pmBat(rec[s.bk], who).n))}</span><div class="seg">${opts.map(([v, l]) => `<button type="button" data-pmd="${key}|${v}" aria-pressed="${cur === v}"${v && v < min ? ' disabled' : ''}>${l}</button>`).join('')}</div></div>`;
+  const d = b.dest, clash = d && pzManClash(d);
+  const runs = d ? [row('Bateador', s.bat, d.b, 1, 'b'), ...s.bases.map((x, i) => x == null ? '' : row(`De ${i + 1}ª`, x, d.r[i], i + 1, i))].join('') : '';
+  const prev = d ? pzManPlay(rec, { res: b.res, play: b.play, dest: d, rbi: b.rbi }) : null;
+  return `<section class="panel pm-bip"><div class="ph"><h2>Bola en juego</h2><span class="sub">${esc(bt.n)}</span></div>
+    <div class="pm-bipw"><div><span class="k">Toca dónde cayó la bola</span><div id="pmFld">${scField(mk, 'Toca dónde cayó la bola')}</div></div>
+    <div class="pm-padr"><div><span class="k">Resultado</span><div class="seg" id="pmRes">${PM_RES.map(([k, l]) => `<button type="button" data-pmres="${k}" aria-pressed="${b.res === k}" title="${l}">${l}</button>`).join('')}</div></div>
+      <label class="f">Jugada<input id="pmPlay" value="${esc(b.play)}" maxlength="10" placeholder="6-3, F8, L7…"></label>
+      ${d ? `<div><span class="k">A dónde llegó cada uno</span><div class="pm-runs">${runs}</div></div>
+      <label class="f">CI (impulsadas)<input id="pmRbi" type="number" min="0" max="4" value="${prev.rbi}" style="width:80px"></label>
+      ${clash ? '<div class="check bad">Hay dos corredores en la misma base: corrige a dónde llegó cada uno.</div>' : `<p class="pm-prev">${esc(prev.txt)}</p>`}` : '<p class="sub" style="margin:0">Elige el resultado para mover a los corredores.</p>'}
+      <button type="button" class="btn primary" id="pmCommit"${!d || clash ? ' disabled' : ''}>Anotar jugada</button></div></div></section>`;
+}
+function pmRender() {
+  const el = $('#pmBody'); if (!el) return;
+  if (!pmCan()) { el.innerHTML = '<div class="empty">Solo el administrador o el supervisor de la plataforma pueden anotar el juego en vivo de la pizarra. Inicia sesión con esa cuenta.</div>'; return; }
+  el.innerHTML = PM.rec ? pmConsoleHTML() : pmSetupHTML();
+}
+const pmSvgPt = (svg, e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+function pmPitch(t) {
+  const rec = PM.rec, z = PM.zone, mph = parseInt(PM.mph, 10);
+  const q = pzManPitch(rec.cur, t, { x: z && z.x, y: z && z.y, ty: PM.ty, mph: mph >= 40 && mph <= 110 ? mph : 0 });
+  rec.cur.push(q); PM.zone = null;
+  const end = pzManEnd(q);
+  if (end && end !== 'X') { const e = pzManAdd(rec, { res: end }); toast(e.txt); pmChange(false); return; }
+  pmChange();
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#pmBody')) return;
+  const t = e.target, rec = PM.rec;
+  const zs = t.closest('#pmZone svg');
+  if (zs) { const p = pmSvgPt(zs, e); PM.zone = { x: Math.max(-1.9, Math.min(1.9, (p.x - 80) / 34)), y: Math.max(-1.75, Math.min(1.75, (92 - p.y) / 44)) }; $('#pmZone').innerHTML = pzZoneSVG(rec.cur, PM.zone, 'pm-zone'); return; }
+  const fs = t.closest('#pmFld svg');
+  if (fs && PM.bip) {
+    const p = pmSvgPt(fs, e), dx = p.x - SC_H[0], dy = SC_H[1] - p.y; if (dy < -10) return;
+    const a = Math.max(-50, Math.min(50, Math.atan2(dx, dy) * 180 / Math.PI)), d = Math.min(1.25, Math.hypot(dx, dy) / SC_F);
+    PM.bip.loc = { a: Math.round(a * 10) / 10, d: Math.round(d * 1000) / 1000 };
+    if (PM.bip.auto) PM.bip.play = playFromPoint(a, d, PM.bip.res || 'O');
+    pmRender(); return;
+  }
+  const b = t.closest('button'); if (!b || b.disabled) return;
+  if (b.id === 'pmStart') {
+    const S0 = PM.setup, dup = ['A', 'H'].find(x => new Set(S0.lu[x]).size !== S0.lu[x].length);
+    if (S0.A === S0.H) { toast('Elige dos clubes distintos.'); return; }
+    if (dup) { toast(`El lineup de ${lpTeam(S0[dup]).name} tiene un jugador repetido.`); return; }
+    PM.rec = { on: true, v: 1, A: S0.A, H: S0.H, inns: S0.inns, park: S0.park.trim(), t0: Date.now(), t1: null, lu: S0.lu, pit: S0.pit, ev: [], pc: [], cur: [], fin: false, by: (me && me.name) || '' };
+    PM.zone = null; PM.ty = ''; PM.mph = ''; PM.bip = null; pmChange(false); window.scrollTo(0, 0); toast('¡Juego en vivo! Ya está en la pizarra'); return;
+  }
+  if (!rec) return;
+  if (b.dataset.pmp) { pmPitch(b.dataset.pmp); return; }
+  if (b.dataset.pmty != null) { PM.ty = PM.ty === b.dataset.pmty ? '' : b.dataset.pmty; pmRender(); return; }
+  if (b.id === 'pmUndoPitch') { rec.cur.pop(); PM.bip = null; pmChange(); return; }
+  if (b.id === 'pmUndoPlay') { const x = pzManUndo(rec); PM.bip = null; if (x) toast('Se deshizo: ' + x.txt); pmChange(false); return; }
+  if (b.dataset.pmres) {
+    const s = pzManNow(rec), k = b.dataset.pmres;
+    Object.assign(PM.bip, { res: k, dest: pzManDest(s.bases, k), rbi: null });
+    if (PM.bip.auto && PM.bip.loc) PM.bip.play = playFromPoint(PM.bip.loc.a, PM.bip.loc.d, k);
+    pmRender(); return;
+  }
+  if (b.dataset.pmd) { const [key, v] = b.dataset.pmd.split('|'); if (key === 'b') PM.bip.dest.b = +v; else PM.bip.dest.r[+key] = +v; PM.bip.rbi = null; pmRender(); return; }
+  if (b.id === 'pmCommit') {
+    const x = PM.bip; if (!x || !x.dest || pzManClash(x.dest)) return;
+    const e = pzManAdd(rec, { res: x.res, play: x.play, loc: x.loc, dest: x.dest, rbi: x.rbi }); PM.bip = null; toast(e.txt); pmChange(false); return;
+  }
+  if (b.dataset.pmsb || b.dataset.pmcs) { const e = pzManAdd(rec, { res: b.dataset.pmsb ? 'SB' : 'CS', base: +(b.dataset.pmsb || b.dataset.pmcs) }); toast(e.txt); pmChange(false); return; }
+  if (b.id === 'pmEnd') { if (!confirm('¿Terminar el juego aquí? Queda como Final con el marcador actual.')) return; rec.fin = true; rec.t1 = Date.now(); pmChange(); return; }
+  if (b.id === 'pmNew') { PM.rec = null; PM.setup = null; pmRender(); return; }
+  if (b.id === 'pmOff') {
+    if (!confirm('¿Quitar el juego de la pizarra? Se borra lo anotado y vuelve la simulación.')) return;
+    PM.rec = null; pzSetManual(null); pzManKey = ''; apiCall({ op: 'demoPut', data: null }).then(() => toast('El juego se quitó de la pizarra')).catch(err => toast(err.message)); pmRender(); return;
+  }
+});
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.closest || !t.closest('#pmBody')) return;
+  if (t.id === 'pmA' || t.id === 'pmH') { const A = t.id === 'pmA' ? t.value : PM.setup.A, H = t.id === 'pmH' ? t.value : PM.setup.H; pmSetupFor(A, H); pmRender(); return; }
+  if (t.id === 'pmInns') { PM.setup.inns = +t.value; return; }
+  if (t.dataset.pmlu) { const [s, j] = t.dataset.pmlu.split('|'); PM.setup.lu[s][+j] = +t.value; return; }
+  if (t.dataset.pmsp) { PM.setup.pit[t.dataset.pmsp] = +t.value; return; }
+  if (t.id === 'pmPitCh' && t.value !== '') { const s = pzManNow(PM.rec); PM.rec.pit[s.fk] = +t.value; PM.ty = ''; toast(`Entra a lanzar ${pmPit(PM.rec[s.fk], +t.value).n}`); pmChange(); return; }
+  if (t.id === 'pmRbi' && PM.bip) { PM.bip.rbi = Math.max(0, Math.min(4, parseInt(t.value, 10) || 0)); pmRender(); }
+});
+document.addEventListener('input', e => {
+  const t = e.target; if (!t.closest || !t.closest('#pmBody')) return;
+  if (t.id === 'pmPark') PM.setup.park = t.value;
+  if (t.id === 'pmMph') PM.mph = t.value;
+  if (t.id === 'pmPlay' && PM.bip) { PM.bip.play = t.value.toUpperCase(); PM.bip.auto = false; }
+});
+$('#pzScoreBtn').addEventListener('click', () => showView('pzanota'));
+$('#pmBack').addEventListener('click', () => showView('pizarra'));
 pzRenderHome();
 
 
