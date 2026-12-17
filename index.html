@@ -805,6 +805,28 @@ table.pz-sheet tfoot td.ft{text-align:right;padding-right:10px;font-weight:600}
 .tr-rules{border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;margin:0}
 .tr-rules legend{font:600 11px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:0 4px}
 .off-pitch{display:block;margin-bottom:14px}
+/* Portal público */
+.pt-head{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.pt-head h2{font-size:clamp(26px,4vw,38px)}
+.pt-tabs{margin-bottom:14px}
+.pt-tabs button{font-size:14px;padding:7px 18px}
+.pt-body{display:flex;flex-direction:column;gap:14px}
+.pt-h{margin:6px 0 0;font:700 18px var(--f-display);letter-spacing:.06em;text-transform:uppercase}
+.pt-leads{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.pt-lead{gap:8px}
+.pt-lead h3{margin:0}
+.pt-lead ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;counter-reset:pt}
+.pt-lead li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px}
+.pt-lead li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.pt-lead li small{display:block;font-weight:400;font-size:11.5px;color:var(--muted)}
+.pt-lead li b{font:700 18px var(--f-display);font-variant-numeric:tabular-nums}
+.pt-lead li:first-child b{color:var(--accent);font-size:22px}
+.pt-res{display:inline-block;width:18px;text-align:center;font:700 11px var(--f-mono);border-radius:3px;margin-right:2px}
+.pt-res.w{background:var(--ok-bg);color:var(--win)}
+.pt-res.l{background:var(--bad-bg);color:var(--loss)}
+.pz-card.pt-prog{border-top-color:var(--line-strong)}
+.tr-logo.pt-big{width:28px;height:28px}
+.tr-portal{align-items:center;gap:8px;flex-wrap:wrap}
 .off-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px;border:1px solid var(--line-strong);border-left:4px solid #2fb866;border-radius:6px;padding:10px 14px;background:var(--bg)}
 body.off-cap #btnNewGame,body.off-cap #btnSave,body.off-cap #btnLive{display:none!important}
 .home-mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
@@ -1372,6 +1394,12 @@ body.live .record{display:none!important}
     </div>
   </section>
 
+  <section id="v-portal" class="view" hidden>
+    <div id="ptHead"></div>
+    <div class="lv-seg pt-tabs" id="ptTabs" role="group" aria-label="Secciones del torneo"></div>
+    <div id="ptBody" class="pt-body"></div>
+  </section>
+
   <section id="v-torneos" class="view" hidden>
     <div class="panel">
       <div class="row spread"><div><h2>Torneos</h2><span class="sub">Juegos oficiales: dos equipos, un anotador asignado y un solo box score para los dos.</span></div><div class="row"><button class="btn sm plat-only" id="trHome" type="button">Tus equipos</button><button class="btn sm primary" id="trNew" type="button" hidden>Nuevo torneo</button></div></div>
@@ -1500,6 +1528,7 @@ body.live .record{display:none!important}
 </div></dialog>
 <dialog id="playerDlg"><div class="dlg" id="playerBody"></div></dialog>
 <dialog id="lpDlg"><div class="dlg" id="lpBody"></div></dialog>
+<dialog id="ptDlg"><div class="dlg" id="ptDlgBody"></div></dialog>
 <dialog id="shareDlg" class="narrow"><div class="dlg" id="shareDlgBody"></div></dialog>
 <dialog id="conflictDlg" class="narrow"><div class="dlg" id="conflictBody"></div></dialog>
 <dialog id="helpDlg" class="narrow"><div class="dlg" id="helpBody"></div></dialog>
@@ -1783,7 +1812,7 @@ function markOwner() {
 }
 // Equipo en la dirección (boxscoremx.vercel.app/aguilas). Sin equipo en la dirección se abre el inicio de la plataforma
 const pathSlug = () => (s => /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/.test(s) ? s : '')((location.pathname.split('/')[1] || '').toLowerCase());
-let slugTried = false, homeMode = !pathSlug() && !new URLSearchParams(location.search).get('p') && !new URLSearchParams(location.search).get('v'), homeStats = {};
+let slugTried = false, homeMode = !pathSlug() && !new URLSearchParams(location.search).get('p') && !new URLSearchParams(location.search).get('v') && !new URLSearchParams(location.search).get('t'), homeStats = {};
 function syncPath() {
   const path = homeMode ? '/' : curTeamObj && curTeamObj.slug ? '/' + curTeamObj.slug : null;
   if (path && location.pathname !== path) history.replaceState(null, '', path + location.search + location.hash);
@@ -2063,6 +2092,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch {}
 function setSync(live, txt) { $('#syncDot').classList.toggle('live', live); $('#syncTxt').textContent = txt; }
 async function initStore() {
+  const tourTok = new URLSearchParams(location.search).get('t'); if (tourTok) { await startPortal(tourTok); return; }
   const shareTok = new URLSearchParams(location.search).get('p'); if (shareTok) { await startShare(shareTok); return; }
   const liveTok = new URLSearchParams(location.search).get('v'); if (liveTok) { await startLive(liveTok); return; }
   try { db = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch { db = null; }
@@ -5982,6 +6012,7 @@ function trCard(t) {
   return `<section class="panel tr-card"><div class="row spread"><div><h2>${esc(t.name)}</h2><span class="sub">${t.category ? esc(t.category) + ' · ' : ''}${esc(rulesText(t))} · ${t.teams.length} ${t.teams.length === 1 ? 'equipo' : 'equipos'} · ${t.games.length} ${t.games.length === 1 ? 'juego' : 'juegos'}</span></div>
     ${adm ? `<div class="row"><button type="button" class="btn sm" data-tr="editt" data-id="${esc(t.id)}">Editar torneo</button><button type="button" class="btn sm primary" data-tr="newg" data-tour="${esc(t.id)}">Programar juego</button></div>` : ''}</div>
     <div class="tr-teams">${t.teams.map(id => { const x = tourTeam(id); return `<span class="chip">${trLogo(x)}${esc(x.name)}</span>`; }).join('') || '<span class="sub">Sin equipos todavía.</span>'}</div>
+    ${t.public ? `<div class="row tr-portal"><span class="chip w">Portal público</span><a class="btn sm" href="${esc(ptLink(t.id))}" target="_blank" rel="noopener">Abrir portal</a><button type="button" class="btn sm" data-tr="copy" data-id="${esc(t.id)}">Copiar enlace</button><span class="sub">${esc(ptLink(t.id))}</span></div>` : adm ? '<p class="sub" style="margin:0">El portal público está apagado. Actívalo en «Editar torneo» para compartir el enlace.</p>' : ''}
     <div id="trForm-${esc(t.id)}"></div>
     ${t.games.length ? `<div class="scroll"><table><thead><tr><th>#</th><th class="l">Fecha</th><th class="l">Juego</th><th class="l">Estadio</th><th class="l">Anotador oficial</th><th class="l">Estado</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="sub" style="margin:0">Sin juegos programados todavía.</p>'}</section>`;
 }
@@ -6003,13 +6034,14 @@ function tourForm(t) {
         <button type="button" class="btn sm" id="trLL">Usar reglas de Little League</button></div>
       <p class="hint" style="margin:0">Con topes, la captura avisa si un lanzador pasa su máximo de lanzamientos del día o no cumplió su descanso por lo que lanzó en los juegos anteriores del torneo (tabla Little League / Pitch Smart).</p>
     </fieldset>
+    <label class="inline-check"><input type="checkbox" id="trPublic"${t && t.public ? ' checked' : ''}> Publicar el portal del torneo (cualquiera con el enlace ve la pizarra, el calendario, las posiciones, los líderes y los box score, sin cuenta)</label>
     <div class="sub">Equipos participantes (equipos de la plataforma; cada uno usa su roster)</div>
     <div class="tr-pick">${teams.map(x => `<label class="inline-check"><input type="checkbox" value="${esc(x.id)}"${t && t.teams.includes(x.id) ? ' checked' : ''}> ${esc(x.name)}${x.category ? ' · ' + esc(x.category) : ''}</label>`).join('')}</div>
     <div class="row" style="justify-content:flex-end">${t ? `<button type="button" class="btn sm danger" data-tr="delt" data-id="${esc(t.id)}">Borrar torneo</button>` : ''}<button type="button" class="btn sm" data-tr="cancel">Cancelar</button><button type="submit" class="btn sm primary">Guardar torneo</button></div></form>`;
   $('#trTourF').onsubmit = async e => {
     e.preventDefault();
     const rules = { mercy: $('#trMercy').checked ? { runs: +$('#trMercyR').value, after: +$('#trMercyA').value } : null, cont: $('#trCont').checked, xr: $('#trXr').checked, pitch: { mode: $('#trPitch').value, age: +$('#trPitchAge').value } };
-    const body = { op: 'adminTourSave', id: t ? t.id : undefined, name: $('#trName').value, category: $('#trCat').value, inns: +$('#trInns').value, mode: $('#trMode').value, teams: [...$('#trTourF').querySelectorAll('.tr-pick input:checked')].map(i => i.value), rules };
+    const body = { op: 'adminTourSave', id: t ? t.id : undefined, name: $('#trName').value, category: $('#trCat').value, inns: +$('#trInns').value, mode: $('#trMode').value, teams: [...$('#trTourF').querySelectorAll('.tr-pick input:checked')].map(i => i.value), rules, public: $('#trPublic').checked };
     try { await apiCall(body); toast('Torneo guardado'); $('#trTop').innerHTML = ''; renderTorneos(true); } catch (er) { toast(er.message || 'No se pudo guardar el torneo.'); }
   };
   $('#trLL').onclick = () => { $('#trInns').value = 6; $('#trMercy').checked = true; $('#trMercyR').value = 10; $('#trMercyA').value = 4; $('#trCont').checked = true; $('#trXr').checked = true; $('#trPitch').value = 'age'; toast('Reglas de Little League: revisa y guarda el torneo'); };
@@ -6039,6 +6071,7 @@ async function gameForm(tourId, g) {
 $('#v-torneos').addEventListener('click', async e => {
   const b = e.target.closest('[data-tr]'); if (!b) return; const a = b.dataset.tr, id = b.dataset.id;
   if (a === 'retry') renderTorneos(true);
+  else if (a === 'copy') { try { await navigator.clipboard.writeText(ptLink(id)); toast('Enlace del portal copiado'); } catch { toast(ptLink(id)); } }
   else if (a === 'cap') openOfficial(id);
   else if (a === 'newg') gameForm(b.dataset.tour);
   else if (a === 'edit') gameForm(b.dataset.tour, TOURS.tours.flatMap(t => t.games).find(g => g.id === id));
@@ -6175,6 +6208,147 @@ async function offFinal() {
   try { localStorage.removeItem(draftKey()); } catch {}
   OFF = null; draft = blankDraft(); markDraftClean(); syncMetaInputs(); showView('torneos'); renderTorneos(true);
 }
+
+
+/* ---------- Portal público del torneo (?t=<torneo>): pizarra, calendario, posiciones, líderes y box score de cada juego ----------
+   Sin usuario y de solo lectura. Se actualiza solo cada 15 segundos mientras la página está a la vista. */
+var PT = null, ptId = '', ptTab = 'pizarra', ptOpen = '';
+const ptTeam = id => (PT && PT.teams[id]) || { id, name: 'Equipo' };
+const ptLogo = t => t && t.logo ? `<img class="tr-logo" src="${esc(t.logo)}" alt="">` : `<span class="tr-logo ini">${esc(((t && t.name) || '?')[0].toUpperCase())}</span>`;
+async function startPortal(id) {
+  ptId = id; shareMode = true; document.body.classList.add('share', 'portal'); setPlat(true); showView('portal');
+  setSync(false, 'Cargando el torneo…');
+  await ptLoad();
+  setInterval(() => { if (document.visibilityState === 'visible') ptLoad(); }, 15000);
+}
+async function ptLoad() {
+  try {
+    PT = await apiCall(null, '?tour=' + encodeURIComponent(ptId)); document.title = PT.tour.name;
+    const live = PT.games.filter(g => g.status === 'live').length;
+    setSync(live > 0, live ? `${live} ${live === 1 ? 'juego' : 'juegos'} en vivo · se actualiza solo` : 'Actualizado ' + new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }));
+    renderPortal(); if (ptOpen && $('#ptDlg').open) ptGame(ptOpen, true);
+  } catch (e) {
+    if (!PT) $('#ptBody').innerHTML = `<div class="panel"><div class="empty"><b>${esc(e.code === 'tour_gone' ? e.message : 'No se pudo abrir el torneo.')}</b><span>${e.code === 'tour_gone' ? '' : 'Revisa tu conexión; la página reintenta sola.'}</span></div></div>`;
+    setSync(false, e.code === 'network' ? 'Sin conexión. Reintentando…' : 'No disponible');
+  }
+}
+// Posiciones con los juegos cerrados: G, P, porcentaje, juegos detrás, carreras a favor y en contra, racha
+function ptStandings() {
+  const T = Object.fromEntries(PT.tour.teams.map(id => [id, { ab: id, w: 0, l: 0, rf: 0, ra: 0, res: [] }]));
+  PT.games.filter(g => g.status === 'final' && g.line && g.line.R).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).forEach(g => {
+    const a = T[g.away], h = T[g.home], ra = g.line.R.A, rh = g.line.R.H; if (!a || !h || ra === rh) return;
+    a.rf += ra; a.ra += rh; h.rf += rh; h.ra += ra;
+    (ra > rh ? a : h).w++; (ra > rh ? h : a).l++; a.res.push(ra > rh ? 'G' : 'P'); h.res.push(rh > ra ? 'G' : 'P');
+  });
+  return standings(Object.values(T)).map(t => { const r = t.res, last = r[r.length - 1]; let n = 0; for (let i = r.length - 1; i >= 0 && r[i] === last; i--) n++; return { ...t, strk: last ? last + n : '', l5: r.slice(-5) }; });
+}
+// Números de cada jugador en el torneo (bateo con derive de la app; pitcheo con ERA y WHIP de 9 entradas)
+function ptPlayers() {
+  return PT.players.map(p => {
+    const b = derive({ ...zero(BATK), ...p.bat }), pt = p.pit ? { ...p.pit, era: p.pit.outs ? p.pit.er * 27 / p.pit.outs : NaN, whip: p.pit.outs ? (p.pit.bb + p.pit.h) * 3 / p.pit.outs : NaN } : null;
+    return { ...p, b, pt, gpTeam: PT.gp[p.team] || 0 };
+  });
+}
+function ptLeaders() {
+  const P = ptPlayers(), bq = P.filter(p => p.b.pa >= Math.max(1, 2 * p.gpTeam)), pq = P.filter(p => p.pt && p.pt.outs >= Math.max(3, 3 * p.gpTeam));
+  const box = (title, list, val, fmt, asc) => {
+    const top = list.filter(p => isFinite(val(p)) && (asc || val(p) > 0)).sort((a, b) => asc ? val(a) - val(b) : val(b) - val(a)).slice(0, 5);
+    return `<section class="panel pt-lead"><h3>${title}</h3>${top.length ? `<ol>${top.map(p => `<li>${ptLogo(ptTeam(p.team))}<span>${esc(p.name)}<small>${esc(ptTeam(p.team).name)}</small></span><b>${fmt(val(p))}</b></li>`).join('')}</ol>` : '<p class="sub" style="margin:0">Todavía sin datos.</p>'}</section>`;
+  };
+  const f3 = v => fmtRate(v), f2 = v => v.toFixed(2), fi = v => String(v);
+  return `<p class="sub" style="margin:0">De los juegos cerrados. Para AVG y OBP: al menos 2 apariciones por juego de su equipo; para ERA y WHIP, al menos 1 entrada por juego.</p>
+    <h3 class="pt-h">Bateo</h3><div class="pt-leads">${box('Promedio (AVG)', bq, p => p.b.avg, f3)}${box('Jonrones', P, p => p.b.hr, fi)}${box('Impulsadas', P, p => p.b.rbi, fi)}${box('Hits', P, p => p.b.h, fi)}${box('Bases robadas', P, p => p.b.sb, fi)}${box('OBP', bq, p => p.b.obp, f3)}</div>
+    <h3 class="pt-h">Pitcheo</h3><div class="pt-leads">${box('Efectividad (ERA)', pq, p => p.pt.era, f2, true)}${box('Ganados', P.filter(p => p.pt), p => p.pt.w, fi)}${box('Ponches', P.filter(p => p.pt), p => p.pt.so, fi)}${box('Salvamentos', P.filter(p => p.pt), p => p.pt.sv, fi)}${box('WHIP', pq, p => p.pt.whip, f2, true)}${box('Entradas', P.filter(p => p.pt), p => p.pt.outs, v => outsToIp(v))}</div>`;
+}
+function ptCard(g) {
+  const L = g.line || {}, R = L.R || { A: '', H: '' }, Hh = L.H || { A: '', H: '' }, st = g.status;
+  const row = s => { const t = ptTeam(g[s === 'A' ? 'away' : 'home']), lead = st !== 'prog' && R[s] > R[s === 'A' ? 'H' : 'A']; return `<div class="pz-row${lead ? ' lead' : ''}">${ptLogo(t).replace('tr-logo', 'tr-logo pt-big')}<span class="nm">${esc(t.name)}</span><b>${st === 'prog' ? '' : R[s]}</b><span>${st === 'prog' ? '' : Hh[s] ?? ''}</span><span></span></div>`; };
+  return `<div class="pz-card${st === 'final' ? ' fin' : st === 'prog' ? ' pt-prog' : ''}" data-ptg="${esc(g.id)}" role="button" tabindex="0">
+    <div class="pz-top">${st === 'live' ? '<span class="pz-tag"><span class="lv-pulse"></span>En vivo</span>' : st === 'final' ? `<span class="pz-tag fin">Final${L.mercy ? ' · nocaut' : ''}</span>` : `<span class="pz-tag fin">${esc(g.date ? fmtDay(g.date) : 'Por programar')}${g.time ? ' · ' + esc(g.time) : ''}</span>`}<span class="sub">${g.no ? 'Juego ' + esc(g.no) + ' · ' : ''}${esc(g.park || '')}</span></div>
+    <div class="pz-mid"><div class="pz-rows"><div class="pz-row hd"><span></span><span></span><b>${st === 'prog' ? '' : 'C'}</b><span>${st === 'prog' ? '' : 'H'}</span><span></span></div>${row('A')}${row('H')}</div>
+    ${st === 'live' ? `<div class="pz-st"><b>${trInn(L)}</b></div>` : ''}</div></div>`;
+}
+function renderPortal() {
+  if (!PT) return; const t = PT.tour;
+  $('#ptHead').innerHTML = `<div class="pt-head"><div><div class="sub">Portal oficial del torneo</div><h2>${esc(t.name)}</h2><span class="sub">${t.category ? esc(t.category) + ' · ' : ''}${esc(rulesText(t))}</span></div>
+    <div class="tr-teams">${t.teams.map(id => { const x = ptTeam(id); return `<span class="chip">${ptLogo(x)}${esc(x.name)}</span>`; }).join('')}</div></div>`;
+  $('#ptTabs').innerHTML = [['pizarra', 'Pizarra'], ['calendario', 'Calendario'], ['posiciones', 'Posiciones'], ['lideres', 'Líderes']].map(([k, l]) => `<button type="button" data-pttab="${k}" aria-pressed="${ptTab === k}">${l}</button>`).join('');
+  let h = '';
+  if (ptTab === 'pizarra') {
+    const by = s => PT.games.filter(g => g.status === s), live = by('live'), fin = by('final').slice().reverse(), prog = by('prog');
+    const sec = (title, list) => list.length ? `<h3 class="pt-h">${title}</h3><div class="pz-grid">${list.map(ptCard).join('')}</div>` : '';
+    h = sec('En vivo', live) + sec('Próximos juegos', prog.slice(0, 6)) + sec('Resultados', fin.slice(0, 12)) || '<div class="panel"><div class="empty"><b>Todavía no hay juegos programados.</b></div></div>';
+  } else if (ptTab === 'calendario') {
+    const days = [...new Set(PT.games.map(g => g.date || ''))];
+    h = days.length ? days.map(d => `<section class="panel"><h3>${esc(d ? fmtDay(d) : 'Por programar')}</h3><div class="scroll"><table><thead><tr><th>#</th><th class="l">Hora</th><th class="l">Juego</th><th class="l">Estadio</th><th class="l">Resultado</th><th></th></tr></thead><tbody>${PT.games.filter(g => (g.date || '') === d).map(g => { const a = ptTeam(g.away), hm = ptTeam(g.home), R = g.line && g.line.R; return `<tr><td class="num">${esc(g.no)}</td><td class="l">${esc(g.time || '—')}</td><td class="l"><span class="tr-vs">${ptLogo(a)}${esc(a.name)} <span class="sub">@</span> ${ptLogo(hm)}${esc(hm.name)}</span></td><td class="l">${esc(g.park || '—')}</td><td class="l">${trStatus(g)}</td><td>${g.status === 'prog' ? '' : `<button type="button" class="btn sm" data-ptg="${esc(g.id)}">Box score</button>`}</td></tr>`; }).join('')}</tbody></table></div></section>`).join('') : '<div class="panel"><div class="empty"><b>Todavía no hay juegos programados.</b></div></div>';
+  } else if (ptTab === 'posiciones') {
+    const S2 = ptStandings();
+    h = `<section class="panel"><div class="scroll"><table><thead><tr><th>#</th><th class="l">Equipo</th><th>JJ</th><th>G</th><th>P</th><th>PCT</th><th>JV</th><th>CA</th><th>CE</th><th>DIF</th><th class="l">Últimos 5</th><th>Racha</th></tr></thead><tbody>${S2.map(t => { const x = ptTeam(t.ab); return `<tr><td class="num">${t.pos}</td><td class="l"><span class="tr-vs">${ptLogo(x)}${esc(x.name)}</span></td><td>${t.w + t.l}</td><td>${t.w}</td><td>${t.l}</td><td>${fmtRate(t.pct)}</td><td>${t.jv ? t.jv.toFixed(1) : '—'}</td><td>${t.rf}</td><td>${t.ra}</td><td>${t.rf - t.ra > 0 ? '+' : ''}${t.rf - t.ra}</td><td class="l">${t.l5.map(r => `<span class="pt-res ${r === 'G' ? 'w' : 'l'}">${r}</span>`).join('') || '—'}</td><td>${t.strk ? `<span class="pos-strk ${t.strk[0] === 'G' ? 'g' : 'p'}">${t.strk}</span>` : '—'}</td></tr>`; }).join('')}</tbody></table></div>
+      <p class="sub" style="margin:0">Con los juegos cerrados. JV = juegos detrás del líder · CA / CE = carreras a favor y en contra.</p></section>`;
+  } else h = ptLeaders();
+  $('#ptBody').innerHTML = h;
+}
+// Box score de un juego del portal: el de los dos equipos si ya cerró, o la hoja en curso si va en vivo
+async function ptGame(id, quiet) {
+  ptOpen = id; let d;
+  try { d = await apiCall(null, '?tgame=' + encodeURIComponent(id)); } catch (e) { if (!quiet) toast(e.message || 'No se pudo abrir el juego.'); return; }
+  const g = d.game, A = d.teams[g.away] || ptTeam(g.away), H = d.teams[g.home] || ptTeam(g.home), nm = (team, pid) => ((d.rosters[team] || {})[pid] || {}).name || 'Jugador';
+  let lineA = [], lineH = [], bat = { A: [], H: [] }, pit = { A: [], H: [] };
+  if (d.docs && d.docs.home) {
+    const hd = d.docs.home, ad = d.docs.away || {};
+    lineH = (hd.us || []).map(String); lineA = (hd.them || []).map(String);
+    const bl = (doc, team) => (doc.lines || []).filter(l => ['ab', 'bb', 'hbp', 'sf', 'sh'].some(k => num(l[k]))).map(l => ({ name: nm(team, l.pid), pos: l.pos, ...l }));
+    bat = { A: bl(ad, g.away), H: bl(hd, g.home) };
+    pit = { A: (ad.pit || []).map(p => ({ name: nm(g.away, p.pid), ...p })), H: (hd.pit || []).map(p => ({ name: nm(g.home, p.pid), ...p })) };
+  } else if (d.draft) {
+    const dr = d.draft, n = num(dr.inns) || 9, act = list => inn => { let b = '', f = -1; (list || []).forEach((p, j) => { if (!p.pid) return; const x = num(p.from) || (j === 0 ? 1 : 0); if (x && x <= inn && x >= f) { b = p.pid; f = x; } }); return b; };
+    const dh = deriveSide(dr.slots || [], dr.cells || {}, n, (s, i) => slotPidAt(s, i), (pa, i) => act(dr.opit)(i)), da = deriveSide(dr.oslots || [], dr.ocells || {}, n, (s, i) => slotPidAt(s, i), (pa, i) => pa.p || act(dr.pit)(i));
+    lineH = dh.inn.map(I => I.pa ? String(I.c) : ''); lineA = da.inn.map(I => I.pa ? String(I.c) : '');
+    bat = { A: Object.entries(da.bat).map(([pid, b]) => ({ name: nm(g.away, pid), pos: '', ...b })), H: Object.entries(dh.bat).map(([pid, b]) => ({ name: nm(g.home, pid), pos: '', ...b })) };
+    pit = { A: Object.entries(dh.pit).map(([pid, p]) => ({ name: nm(g.away, pid), ...p, er: p.r })), H: Object.entries(da.pit).map(([pid, p]) => ({ name: nm(g.home, pid), ...p, er: p.r })) };
+  }
+  const inns = Math.max(lineA.length, lineH.length, 1), sum = a => a.reduce((s, v) => s + num(v), 0);
+  const ls = `<div class="scroll"><table class="linescore"><thead><tr><th class="l">Equipo</th>${Array.from({ length: inns }, (_, i) => `<th>${i + 1}</th>`).join('')}<th>C</th><th>H</th></tr></thead><tbody>${[[A, lineA, bat.A], [H, lineH, bat.H]].map(([t, l, b]) => `<tr><td class="l"><span class="tr-vs">${ptLogo(t)}${esc(t.name)}</span></td>${Array.from({ length: inns }, (_, i) => `<td>${esc(l[i] ?? '')}</td>`).join('')}<td><b>${sum(l)}</b></td><td>${b.reduce((s, x) => s + num(x.h), 0)}</td></tr>`).join('')}</tbody></table></div>`;
+  const bt = (t, list) => `<div class="scroll"><table><thead><tr><th class="l">${esc(t.name)}</th><th class="l">Pos</th><th>AB</th><th>C</th><th>H</th><th>2B</th><th>3B</th><th>HR</th><th>CI</th><th>BB</th><th>K</th><th>BR</th></tr></thead><tbody>${list.map(x => `<tr><td class="l name">${esc(x.name)}</td><td class="l">${esc(x.pos || '')}</td>${['ab', 'r', 'h', 'd', 't', 'hr', 'rbi', 'bb', 'so', 'sb'].map(k => `<td>${num(x[k])}</td>`).join('')}</tr>`).join('') || '<tr><td class="l" colspan="12">Sin turnos todavía.</td></tr>'}</tbody></table></div>`;
+  const pt = (t, list) => `<div class="scroll"><table><thead><tr><th class="l">Lanzador · ${esc(t.name)}</th><th>IP</th><th>H</th><th>C</th><th>CL</th><th>BB</th><th>K</th><th>HR</th><th>LZ</th></tr></thead><tbody>${list.map(x => `<tr><td class="l name">${esc(x.name)}${x.dec ? ` <span class="chip">${esc(x.dec)}</span>` : ''}</td><td>${outsToIp(num(x.outs))}</td>${['h', 'r', 'er', 'bb', 'so', 'hr', 'np'].map(k => `<td>${num(x[k]) || (k === 'np' ? '—' : 0)}</td>`).join('')}</tr>`).join('') || '<tr><td class="l" colspan="9">Sin lanzadores todavía.</td></tr>'}</tbody></table></div>`;
+  ptBox = { g, A, H, lineA, lineH, bat, pit, tour: d.tour };
+  $('#ptDlgBody').innerHTML = `<div class="row spread"><div><div class="sub">${esc(d.tour.name)}${g.no ? ' · Juego ' + esc(g.no) : ''} · ${esc(g.date ? fmtDay(g.date) : '')}${g.park ? ' · ' + esc(g.park) : ''}</div><h2 style="margin:0">${esc(A.name)} ${sum(lineA)}, ${esc(H.name)} ${sum(lineH)}</h2><span class="sub">${g.status === 'final' ? 'Final' + (g.line && g.line.mercy ? ' por nocaut' : '') : g.status === 'live' ? 'En vivo · ' + trInn(g.line) + ' · se actualiza solo' : 'Programado'}</span></div>
+    <div class="row">${g.status === 'final' ? '<button type="button" class="btn sm primary" id="ptPdf">Descargar PDF</button>' : ''}<button type="button" class="btn sm" id="ptClose">Cerrar</button></div></div>
+    ${ls}<div class="pz-box"><section class="panel">${bt(A, bat.A)}${pt(A, pit.A)}</section><section class="panel">${bt(H, bat.H)}${pt(H, pit.H)}</section></div>`;
+  $('#ptClose').onclick = () => { ptOpen = ''; $('#ptDlg').close(); };
+  if ($('#ptPdf')) $('#ptPdf').onclick = () => ptPdf();
+  if (!$('#ptDlg').open) $('#ptDlg').showModal();
+}
+var ptBox = null;
+// PDF del box score de un juego cerrado del portal
+async function ptPdf() {
+  if (!window.jspdf || !window.jspdf.jsPDF || !ptBox) { toast('No se pudo cargar el generador de PDF. Revisa tu conexión y recarga la página.'); return; }
+  const { g, A, H, lineA, lineH, bat, pit, tour } = ptBox, doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: 'letter' }), W = doc.internal.pageSize.getWidth();
+  const col = t => t.colors && t.colors.primary ? pzHex(t.colors.primary) : [40, 50, 70], C1 = col(H), sum = a => a.reduce((s, v) => s + num(v), 0);
+  doc.setFillColor(...C1); doc.rect(0, 0, W, 64, 'F');
+  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.text(pdfSafe(`${A.name} ${sum(lineA)} - ${sum(lineH)} ${H.name}`), W / 2, 32, { align: 'center' });
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.text(pdfSafe(`${tour.name}${g.no ? ' · Juego ' + g.no : ''} · ${g.date || ''}${g.park ? ' · ' + g.park : ''} · Final${g.line && g.line.mercy ? ' por nocaut' : ''}`), W / 2, 50, { align: 'center' });
+  doc.setTextColor(...INK);
+  const base = { theme: 'grid', styles: { fontSize: 7.6, cellPadding: 2.2, halign: 'center', lineColor: [215, 215, 220], lineWidth: .5, textColor: INK }, headStyles: { fillColor: C1, textColor: 255, fontStyle: 'bold' }, columnStyles: { 0: { halign: 'left' } } };
+  const inns = Math.max(lineA.length, lineH.length, 1);
+  doc.autoTable({ ...base, startY: 82, margin: { left: 32, right: 32 }, head: [['Equipo', ...Array.from({ length: inns }, (_, i) => String(i + 1)), 'C', 'H']], body: [[A, lineA, bat.A], [H, lineH, bat.H]].map(([t, l, b]) => [pdfSafe(t.name), ...Array.from({ length: inns }, (_, i) => String(l[i] ?? '')), String(sum(l)), String(b.reduce((s, x) => s + num(x.h), 0))]) });
+  const y0 = doc.lastAutoTable.finalY + 16, half = (W - 64 - 16) / 2;
+  [[A, bat.A, pit.A], [H, bat.H, pit.H]].forEach(([t, b, p], i) => {
+    const m = { left: 32 + i * (half + 16), right: W - (32 + i * (half + 16)) - half }, hs = { ...base.headStyles, fillColor: col(t) };
+    doc.autoTable({ ...base, headStyles: hs, startY: y0, margin: m, head: [[pdfSafe(t.name), 'Pos', 'AB', 'C', 'H', '2B', '3B', 'HR', 'CI', 'BB', 'K']], body: b.map(x => [pdfSafe(x.name), x.pos || '', ...['ab', 'r', 'h', 'd', 't', 'hr', 'rbi', 'bb', 'so'].map(k => String(num(x[k])))]) });
+    doc.autoTable({ ...base, headStyles: hs, startY: doc.lastAutoTable.finalY + 8, margin: m, head: [['Lanzador', 'IP', 'H', 'C', 'CL', 'BB', 'K', 'LZ']], body: p.map(x => [pdfSafe(x.name + (x.dec ? ` (${x.dec})` : '')), outsToIp(num(x.outs)), ...['h', 'r', 'er', 'bb', 'so', 'np'].map(k => String(num(x[k])))]) });
+  });
+  pzPdfFoot(doc, `BoxScore MX · ${tour.name} · box score oficial`);
+  await saveFile(`${(A.name + '_vs_' + H.name).replace(/[^\w-]+/g, '_')}_${g.date || today()}.pdf`, doc.output('arraybuffer'), 'application/pdf');
+}
+$('#v-portal').addEventListener('click', e => {
+  const tb = e.target.closest('[data-pttab]'); if (tb) { ptTab = tb.dataset.pttab; renderPortal(); return; }
+  const g = e.target.closest('[data-ptg]'); if (g) ptGame(g.dataset.ptg);
+});
+$('#v-portal').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.pz-card[data-ptg]')) { e.preventDefault(); ptGame(e.target.dataset.ptg); } });
+$('#ptDlg').addEventListener('close', () => { ptOpen = ''; });
+// Enlace del portal para compartir (desde Torneos)
+const ptLink = id => location.origin + '/?t=' + encodeURIComponent(id);
 
 /* ---------- Reglas del torneo en la captura oficial: nocaut, orden continuo, corredor automático y topes de pitcheo ---------- */
 function offRules() { return (typeof OFF !== 'undefined' && OFF && OFF.tour && OFF.tour.rules) || { mercy: null, cont: false, xr: false, pitch: { mode: 'off', age: 12 } }; }

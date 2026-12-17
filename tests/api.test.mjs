@@ -328,7 +328,23 @@ r = await call({ op: 'tgameOpen', id: jg2 });
 ok('al abrir un juego llegan los lanzamientos de los juegos anteriores del torneo', r.pitchLog.length === 2 && r.pitchLog.some(x => x.pid === 'ul1' && x.np === 84 && x.team === tL && x.date === '2027-03-10') && r.pitchLog.some(x => x.pid === 'ms1' && x.team === tS), JSON.stringify(r.pitchLog));
 r = await call({ op: 'tgameOpen', id: jg });
 ok('los juegos posteriores no cuentan para el descanso', r.pitchLog.length === 0, JSON.stringify(r.pitchLog));
+// T3 portal público del torneo
+r = await call({ op: 'tgameFinal', id: jg2, draft: { cells: {} }, line: { R: { A: 1, H: 3 } }, docs: {
+  home: { date: '2027-03-11', us: ['3'], them: ['1'], lines: [{ pid: 'ms1', pos: '3B', ab: 4, h: 2, hr: 1, rbi: 3, bb: 1 }], pit: [{ pid: 'ms1', from: '', outs: 27, h: 5, r: 1, er: 1, bb: 0, so: 9, dec: 'G', np: 101 }] },
+  away: { date: '2027-03-11', us: ['1'], them: ['3'], lines: [{ pid: 'ul1', pos: 'LF', ab: 4, h: 1 }], pit: [{ pid: 'ul1', from: '', outs: 24, h: 2, r: 3, er: 3, bb: 1, so: 4, dec: 'P', np: 95 }] } } });
+ok('se cierra otro juego con números', r.code === 200);
+r = await call(null, { tour }, { noCookie: true });
+ok('un torneo sin publicar no se ve sin usuario', r.code === 404 && r.error === 'tour_gone');
 await call({ op: 'login', email: 'coach@x.mx', password: 'secreta123' }, {}, { ip: '10.0.5.10' });
+r = await call({ op: 'adminTourSave', id: tour, name: 'Torneo Internacional', inns: 6, teams: [tL, tS], public: true });
+r = await call(null, { tour }, { noCookie: true });
+const fr = r.players && r.players.find(x => x.pid === 'ms1');
+ok('el portal publicado trae juegos, equipos y números por jugador', r.code === 200 && r.tour.public && r.games.length === 3 && r.teams[tS].name === 'Sultanes' && fr && fr.name === 'Maikel Franco' && fr.bat.hr === 1 && fr.bat.rbi === 3 && fr.pit.w === 1 && fr.pit.so === 9 && fr.pit.gs === 1, JSON.stringify(fr));
+ok('el portal no expone anotadores ni correos', !JSON.stringify(r).includes('anotador@x.mx') && !JSON.stringify(r).includes('scorer'));
+r = await call(null, { tgame: jg2 }, { noCookie: true });
+ok('el box score de un juego cerrado se ve en el portal', r.code === 200 && r.docs.home.lines[0].pid === 'ms1' && r.docs.away.pit[0].dec === 'P' && r.rosters[tS].ms1.name === 'Maikel Franco' && r.draft === null);
+r = await call(null, { tgame: jg3 }, { noCookie: true });
+ok('un juego sin jugar se ve sin box score', r.code === 200 && r.docs === null && r.game.status === 'prog');
 r = await call({ op: 'adminTourDelete', id: tour });
 r = await call(null, { team: tS });
 ok('al borrar el torneo se van sus copias oficiales', !r.games[jg + '_a']);

@@ -240,8 +240,28 @@ function tourRules(r, inns) {
   const pm = isObj(r.pitch) && PITCH_RULES.includes(r.pitch.mode) ? r.pitch.mode : 'off';
   return { mercy: m, cont: !!r.cont, xr: !!r.xr, pitch: { mode: pm, age: intIn(isObj(r.pitch) ? r.pitch.age : 12, 5, 25, 12) } };
 }
-const pubTour = d => { const inns = Math.min(12, Math.max(1, Number(d && d.inns) || 9)); return { name: (d && d.name) || 'Torneo', category: (d && d.category) || '', inns, mode: TOUR_MODES.includes(d && d.mode) ? d.mode : 'trad', teams: Array.isArray(d && d.teams) ? d.teams : [], rules: tourRules(d && d.rules, inns) }; };
+const pubTour = d => { const inns = Math.min(12, Math.max(1, Number(d && d.inns) || 9)); return { name: (d && d.name) || 'Torneo', category: (d && d.category) || '', inns, mode: TOUR_MODES.includes(d && d.mode) ? d.mode : 'trad', teams: Array.isArray(d && d.teams) ? d.teams : [], rules: tourRules(d && d.rules, inns), public: !!(d && d.public) }; };
 const offId = (gid, side) => gid + '_' + side; // id de la copia en los juegos de cada equipo (h local, a visitante)
+// Portal público: datos del torneo sin usuarios ni correos. Los números de cada jugador salen de las copias oficiales de los juegos cerrados
+const PUB_BAT = ['ab', 'r', 'h', 'd', 't', 'hr', 'rbi', 'bb', 'so', 'hbp', 'sf', 'sh', 'sb', 'cs'];
+const PUB_PIT = ['outs', 'h', 'r', 'er', 'bb', 'so', 'hr', 'np'];
+const pubGame = g => { const d = g.data || {}; return { id: g.id, no: d.no || '', date: d.date || '', time: d.time || '', park: d.park || '', away: d.away, home: d.home, status: d.status || 'prog', line: d.line || null }; };
+async function pubTeams(p, ids) {
+  return Object.fromEntries((await p.query('select id, name, category, slug, data from bs_teams where id = any($1)', [ids])).rows.map(t => [t.id, { id: t.id, name: t.name, category: t.category, ...teamLook(t.data) }]));
+}
+// Nombres y números de los rosters (sin fotos ni fechas de nacimiento)
+async function pubRosters(p, ids) {
+  const out = Object.fromEntries(ids.map(id => [id, {}]));
+  (await p.query("select id, team_id, data->>'name' as name, data->>'num' as num, data->>'pos' as pos from bs_roster where team_id = any($1)", [ids])).rows
+    .forEach(r => { out[r.team_id][r.id] = { name: r.name || 'Jugador', num: r.num ?? '', pos: r.pos || '' }; });
+  return out;
+}
+async function tourPublic(p, id) {
+  const t = validId(id) && (await p.query('select id, data from bs_tours where id = $1', [id])).rows[0];
+  const T = t && pubTour(t.data);
+  if (!T || !T.public) fail(404, 'tour_gone', 'Este torneo no está publicado. Pide el enlace al organizador.');
+  return { id: t.id, ...T };
+}
 async function isOfficialGame(c, id) { const r = (await c.query("select data->'official' as o from bs_games where id = $1", [id])).rows[0]; return !!(r && r.o); }
 
 async function body(req) { return typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}); }
@@ -317,6 +337,44 @@ export default async function handler(req, res) {
         if (!lv) fail(404, 'live_gone', 'Este enlace ya no está disponible. Pide uno nuevo al coach.');
         if (!hasPlan(lv.data, 'gold')) fail(404, 'live_gone', 'Este enlace ya no está disponible en el paquete del equipo.');
         return send(res, 200, { live: true, team: { id: lv.team_id, name: lv.name, category: lv.category, ...teamLook(lv.data) }, snap: lv.snap || null, ago: lv.ago });
+      }
+      // Portal del torneo: calendario, resultados, posiciones y líderes, sin usuario
+      if (q0.tour) {
+        const T = await tourPublic(p, String(q0.tour).slice(0, 80));
+        const [gr, og] = await Promise.all([
+          p.query("select id, data from bs_tgames where tour_id = $1 order by data->>'date', data->>'time', data->>'no'", [T.id]),
+          p.query("select team_id, data from bs_games where data->'official'->>'tour' = $1", [T.id]),
+        ]);
+        // Bateo y pitcheo acumulados por jugador en los juegos cerrados del torneo
+        const players = {}, gp = {};
+        og.rows.forEach(({ team_id, data: d }) => {
+          gp[team_id] = (gp[team_id] || 0) + 1;
+          (Array.isArray(d.lines) ? d.lines : []).forEach(l => {
+            if (!l || !validId(l.pid)) return; const k = team_id + '|' + l.pid, P = players[k] ||= { team: team_id, pid: l.pid, g: 0, bat: Object.fromEntries(PUB_BAT.map(x => [x, 0])), pit: null };
+            const pa = ['ab', 'bb', 'hbp', 'sf', 'sh'].reduce((a, x) => a + (Number(l[x]) || 0), 0); if (pa) P.g++;
+            PUB_BAT.forEach(x => P.bat[x] += Number(l[x]) || 0);
+          });
+          (Array.isArray(d.pit) ? d.pit : []).forEach(x => {
+            if (!x || !validId(x.pid)) return; const k = team_id + '|' + x.pid, P = players[k] ||= { team: team_id, pid: x.pid, g: 0, bat: Object.fromEntries(PUB_BAT.map(y => [y, 0])), pit: null };
+            const pt = P.pit ||= { g: 0, gs: 0, w: 0, l: 0, sv: 0, ...Object.fromEntries(PUB_PIT.map(y => [y, 0])) };
+            pt.g++; if (!x.from || String(x.from) === '1') pt.gs++;
+            if (x.dec === 'G') pt.w++; if (x.dec === 'P') pt.l++; if (x.dec === 'S') pt.sv++;
+            PUB_PIT.forEach(y => pt[y] += Number(x[y]) || 0);
+          });
+        });
+        const teams = await pubTeams(p, T.teams), rosters = await pubRosters(p, T.teams);
+        const list = Object.values(players).map(x => ({ ...x, name: (rosters[x.team] && rosters[x.team][x.pid] || {}).name || 'Jugador', num: (rosters[x.team] && rosters[x.team][x.pid] || {}).num ?? '' }));
+        return send(res, 200, { tour: T, teams, games: gr.rows.map(pubGame), players: list, gp });
+      }
+      // Un juego del portal: el box score de los dos equipos (cerrado) o la hoja en curso (en vivo)
+      if (q0.tgame) {
+        const g = validId(String(q0.tgame)) && (await p.query('select id, tour_id, data from bs_tgames where id = $1', [String(q0.tgame)])).rows[0];
+        if (!g) fail(404, 'not_found', 'Ese juego ya no existe.');
+        const T = await tourPublic(p, g.tour_id), ids = [g.data.home, g.data.away];
+        const docs = g.data.status === 'final' ? Object.fromEntries((await p.query('select id, data from bs_games where id = any($1)', [[offId(g.id, 'h'), offId(g.id, 'a')]])).rows.map(r => [r.id.endsWith('_h') ? 'home' : 'away', r.data])) : null;
+        const dr = isObj(g.data.draft) ? g.data.draft : null;
+        return send(res, 200, { tour: T, game: pubGame(g), teams: await pubTeams(p, ids), rosters: await pubRosters(p, ids), docs,
+          draft: !docs && dr ? { slots: dr.slots, cells: dr.cells, oslots: dr.oslots, ocells: dr.ocells, pit: dr.pit, opit: dr.opit, inns: dr.inns } : null });
       }
       if (q0.share) {
         const sh = (await p.query('select s.team_id, s.pid, t.name, t.category, t.data from bs_shares s join bs_teams t on t.id = s.team_id where s.token = $1 and not s.revoked', [String(q0.share).slice(0, 80)])).rows[0];
@@ -749,7 +807,7 @@ export default async function handler(req, res) {
         const teams = (await p.query('select id from bs_teams where id = any($1)', [ids])).rows.map(r => r.id);
         const prev = (await p.query('select data from bs_tours where id = $1', [id])).rows[0];
         const inns = Math.min(12, Math.max(1, Number(b.inns) || 9));
-        const data = { ...((prev && prev.data) || {}), name, category: String(b.category || '').trim().slice(0, 60), inns, mode: TOUR_MODES.includes(b.mode) ? b.mode : 'trad', teams: ids.filter(x => teams.includes(x)), rules: tourRules(b.rules, inns) };
+        const data = { ...((prev && prev.data) || {}), name, category: String(b.category || '').trim().slice(0, 60), inns, mode: TOUR_MODES.includes(b.mode) ? b.mode : 'trad', teams: ids.filter(x => teams.includes(x)), rules: tourRules(b.rules, inns), public: !!b.public };
         await p.query('insert into bs_tours (id, data) values ($1, $2::jsonb) on conflict (id) do update set data = excluded.data', [id, JSON.stringify(data)]);
         return send(res, 200, { ok: true, id });
       }

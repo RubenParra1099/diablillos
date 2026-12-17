@@ -40,14 +40,24 @@ const sc = await call({ op: 'adminUserSave', email: 'anotador@x.mx', name: 'Laur
 await call({ op: 'login', email: 'anotador@x.mx', password: 'secreta123' }); await call({ op: 'password', current: 'secreta123', password: 'secreta123' });
 await call({ op: 'login', email: 'admin@x.mx', password: 'secreta123' });
 const tour = (await call({ op: 'adminTourSave', name: 'Torneo Internacional Unión Laguna', category: 'Profesional', inns: 9, teams: [ul, mty, mex],
-  rules: { mercy: { runs: 10, after: 7 }, cont: false, xr: true, pitch: { mode: 'fixed', age: 18 } } })).id;
+  rules: { mercy: { runs: 10, after: 7 }, cont: false, xr: true, pitch: { mode: 'fixed', age: 18 } }, public: true })).id;
 const g1 = (await call({ op: 'adminTgameSave', tour, no: '1', away: mty, home: ul, date: '2027-03-10', time: '19:00', park: 'Estadio Revolución', scorer: sc.id })).id;
-await call({ op: 'adminTgameSave', tour, no: '2', away: ul, home: mex, date: '2027-03-11', time: '18:00', park: 'Estadio Alfredo Harp Helú', scorer: sc.id });
+const g2 = (await call({ op: 'adminTgameSave', tour, no: '2', away: ul, home: mex, date: '2027-03-11', time: '18:00', park: 'Estadio Alfredo Harp Helú', scorer: sc.id })).id;
 // El juego 1 ya va en vivo: Touki Toussaint (ul16) lleva 95 lanzamientos, así que el 11 de marzo todavía no puede lanzar
 await call({ op: 'login', email: 'anotador@x.mx', password: 'secreta123' });
 await call({ op: 'tgamePut', id: g1, draft: { official: { gid: g1 }, pit: [{ pid: 'ul16', np: '95', from: '' }], opit: [{ pid: 'mty16', np: '60', from: '' }] }, line: { R: { A: 2, H: 5 }, H: { A: 6, H: 9 }, inn: 8, half: 'top' } });
+// Juego 1 cerrado (Laguna 5, Sultanes 2) para que el portal tenga posiciones, líderes y box score; juego 2 en vivo
+const L = (pid, pos, ab, h, o = {}) => ({ pid, pos, ab, h, r: 0, d: 0, t: 0, hr: 0, rbi: 0, bb: 0, so: 0, hbp: 0, sf: 0, sh: 0, sb: 0, cs: 0, ...o });
+await call({ op: 'tgameFinal', id: g1, draft: { official: { gid: g1 } }, line: { R: { A: 2, H: 5 }, H: { A: 7, H: 10 }, inn: 9, half: 'top' }, docs: {
+  home: { date: '2027-03-10', opp: 'Sultanes de Monterrey', ha: 'L', inns: 9, us: ['2', '0', '0', '1', '0', '2', '0', '0', 'X'], them: ['0', '0', '1', '0', '0', '0', '1', '0', '0'],
+    lines: [L('ul6', 'LF', 4, 3, { hr: 2, rbi: 4, r: 2 }), L('ul2', 'RF', 4, 2, { r: 1, d: 1 }), L('ul0', 'CF', 4, 2, { sb: 2, r: 1 }), L('ul4', '1B', 3, 1, { bb: 1, r: 1, rbi: 1 }), L('ul1', 'SS', 4, 1), L('ul3', '3B', 4, 1, { so: 1 })],
+    pit: [{ pid: 'ul16', from: '', outs: 21, h: 6, r: 2, er: 2, bb: 2, so: 8, hr: 1, np: 95, dec: 'G' }, { pid: 'ul21', from: '8', outs: 6, h: 1, r: 0, er: 0, bb: 0, so: 3, hr: 0, np: 24, dec: 'S' }] },
+  away: { date: '2027-03-10', opp: 'Algodoneros del Unión Laguna', ha: 'V', inns: 9, us: ['0', '0', '1', '0', '0', '0', '1', '0', '0'], them: ['2', '0', '0', '1', '0', '2', '0', '0', 'X'],
+    lines: [L('mty0', 'SS', 4, 2, { r: 1 }), L('mty1', '3B', 4, 1, { hr: 1, rbi: 1, r: 1 }), L('mty2', '1B', 4, 1, { so: 2 }), L('mty3', 'C', 3, 1, { bb: 1 })],
+    pit: [{ pid: 'mty16', from: '', outs: 18, h: 8, r: 5, er: 4, bb: 1, so: 5, hr: 2, np: 98, dec: 'P' }] } } });
+await call({ op: 'tgamePut', id: g2, draft: { official: { gid: g2 } }, line: { R: { A: 3, H: 1 }, H: { A: 5, H: 4 }, inn: 5, half: 'bottom' } });
 await call({ op: 'login', email: 'admin@x.mx', password: 'secreta123' });
-console.log('datos listos', { ul, mty, mex, tour, scorer: sc.id });
+console.log('datos listos', { ul, mty, mex, tour, scorer: sc.id, portal: 'http://localhost:5175/?t=' + tour });
 
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/json' };
 http.createServer(async (req, res) => {
