@@ -431,3 +431,21 @@ test('pizarra: posiciones de los sustitutos (el emergente hereda la posición, c
   assert.equal(X.pzPosTxt(X.pzState(0).g, 'A', df), pos0[2]);
   assert.equal(R[s.lu.A[5]].n, R[df].n);
 });
+
+test('pizarra: pitcheo (carreras al responsable, limpias, strikes) y fildeo cuadran con el juego', () => {
+  const c = vm.createContext({});
+  vm.runInContext(['../js/posiciones.js', '../js/rosters.js', '../js/pizarra.js'].map(f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join(';\n') + ';this.X = { pzSim, pzBox, pzFielding, PZ_GAMES };', c);
+  const X = c.X;
+  for (let cy = 0; cy < 3; cy++) X.PZ_GAMES.forEach((m, k) => {
+    const g = X.pzSim(k, cy), n = g.ev.length, B = X.pzBox(g, n);
+    ['A', 'H'].forEach(s => {
+      const o = s === 'A' ? 'H' : 'A', P = B[s].pit, F = X.pzFielding(g, n, s);
+      assert.equal(P.reduce((a, p) => a + p.r, 0), g.final[o], 'carreras permitidas = carreras del rival');
+      assert.ok(P.every(p => p.er <= p.r && p.st <= p.np), 'limpias <= carreras y strikes <= lanzamientos');
+      const outs = g.ev.filter(e => e.side === o).reduce((a, e) => a + e.outs - e.pre.outs, 0);
+      assert.equal(F.reduce((a, r) => a + r.po, 0), outs, `${m} ciclo ${cy}: los PO suman los outs de la defensiva`);
+      assert.equal(F.reduce((a, r) => a + r.e, 0), g.errors[s], 'errores del fildeo = errores del equipo');
+      assert.ok(F.some(r => r.pos === 'P') && F.some(r => r.pos === 'C'), 'salen el pitcher y el receptor');
+    });
+  });
+});
