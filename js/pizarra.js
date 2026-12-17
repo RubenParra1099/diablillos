@@ -233,3 +233,46 @@ function pzDecisions(g) {
   const lead = first ? first.pre.score[W] - first.pre.score[Lx] : 0;
   return { [W]: { [win]: 'G', ...(closer !== win && lead > 0 && lead <= 3 ? { [closer]: 'S' } : {}) }, [Lx]: { [loser]: 'P' } };
 }
+// Notas del box score de un equipo después de n jugadas (para boxNotes): extrabases, jonrones con su entrada, impulsadas, robos,
+// sacrificios, golpeados, doble plays, errores de sus fildeadores y corredores dejados en base (sin contar la media entrada en curso)
+const PZ_POS = { 2: 'C', 3: '1B', 4: '2B', 5: '3B', 6: 'SS', 7: 'LF', 8: 'CF', 9: 'RF' };
+function pzNotes(g, n, s) {
+  const P = {}, cur = n >= g.ev.length ? null : g.ev[n].pre, bat = i => ROSTERS_DEMO[g[s]].bat[i];
+  g.lu[s].forEach(i => P[i] = { h: 0, d: 0, t: 0, hr: 0, rbi: 0, sb: 0, cs: 0, sf: 0, hbp: 0, gidp: 0, e: 0, hrInn: [] });
+  let lob = 0, half = null;
+  const close = () => { if (half && !(cur && cur.inn === half.inn && cur.half === half.half)) lob += Math.max(0, half.on - half.runs - half.gone); };
+  g.ev.slice(0, n).forEach(e => {
+    if (e.side === s) {
+      if (!half || half.inn !== e.pre.inn) { close(); half = { inn: e.pre.inn, half: e.pre.half, on: 0, runs: 0, gone: 0 }; }
+      half.runs += e.runs;
+      const b = P[e.who]; if (!b) return;
+      if (e.res === 'SB') { b.sb++; return; }
+      if (e.res === 'CS') { b.cs++; half.gone++; return; }
+      if (['H1', 'H2', 'H3', 'HR', 'BB', 'BG', 'E'].includes(e.res)) half.on++;
+      if (['H1', 'H2', 'H3', 'HR'].includes(e.res)) b.h++;
+      if (e.res === 'H2') b.d++; else if (e.res === 'H3') b.t++; else if (e.res === 'HR') { b.hr++; b.hrInn.push(e.pre.inn); }
+      else if (e.res === 'FS') b.sf++; else if (e.res === 'BG') b.hbp++; else if (e.res === 'DP') { b.gidp++; half.gone++; }
+      b.rbi += e.rbi;
+    } else if (e.res === 'E' && /^E\d$/.test(e.play || '')) {
+      const i = g.lu[s].find(x => bat(x).pos === PZ_POS[+e.play[1]]); if (i != null) P[i].e++;
+    }
+  });
+  close();
+  return { list: g.lu[s].map(i => ({ ...P[i], name: pzShort(bat(i).n) })), lob };
+}
+// Datos del juego simulados: hora de inicio, duración (por los lanzamientos) y asistencia al final
+function pzInfo(g, n) {
+  const k = PZ_GAMES.findIndex(m => m[1] === g.H), np = pzPitches(g).slice(0, n).reduce((a, p) => a + (p ? p.list.length : 0), 0);
+  const att = 6000 + pzHash(g.A + g.H + g.final.A) % 9000 + (g.H === 'UL' ? 4000 : 0);
+  return { start: ['19:05', '19:30', '18:35', '20:05', '19:05'][k % 5], min: Math.round(np * .55), att: n >= g.ev.length ? att : 0 };
+}
+// Cuenta del turno en curso a la hora "now": los lanzamientos de la siguiente jugada se van mostrando durante su espera
+// (el último, el que la resuelve, sale con la jugada). Para el marcador de transmisión (overlay).
+function pzCountNow(k, now = Date.now()) {
+  const st = pzState(k, now); if (st.final) return null;
+  const pc = pzPitches(st.g)[st.n]; if (!pc) return null;
+  const tf = now / PZ_STEP + k * 37 + (k === PZ_FAV ? 0 : 11), pos = tf % PZ_SLOT, L = st.g.ev.length;
+  const f = k === PZ_FAV ? (x => x - Math.floor(x))(pos * L / (PZ_SLOT - 2)) : pos - Math.floor(pos);
+  const m = Math.min(pc.list.length - 1, Math.floor(f * pc.list.length)), q = pc.list[m - 1];
+  return { b: q ? Math.min(q.b, 3) : 0, s: q ? Math.min(q.s, 2) : 0, n: m, np: pc.from - 1 + m };
+}

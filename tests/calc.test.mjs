@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const ctx = vm.createContext({});
-vm.runInContext(fs.readFileSync(new URL('../js/calc.js', import.meta.url), 'utf8') + '\n;this.C = { BATK, FLDK, PITK, num, zero, derive, applyPA, indPA, paList, splitOf, rollingBat, mvpScores, pythag, pitchMax, restDays, pitchStatus, parsePlay, sprayOf, rivalKey, ageOn, bdayInfo, ipToOuts, outsToIp, fmtRate, sprayPoint, playFromPoint, sprayCat, liveState, batOutcomes, bbTypes, batTrends, isQab, contactStats, MZT, mztTiebreak, standings, mercyEnd, RES };', ctx);
+vm.runInContext(fs.readFileSync(new URL('../js/calc.js', import.meta.url), 'utf8') + '\n;this.C = { BATK, FLDK, PITK, num, zero, derive, applyPA, indPA, paList, splitOf, rollingBat, mvpScores, pythag, pitchMax, restDays, pitchStatus, parsePlay, sprayOf, rivalKey, ageOn, bdayInfo, ipToOuts, outsToIp, fmtRate, sprayPoint, playFromPoint, sprayCat, liveState, batOutcomes, bbTypes, batTrends, isQab, contactStats, MZT, mztTiebreak, standings, mercyEnd, RES, sheetNotes, boxNotes, gameInfo, durMin, pitchCount };', ctx);
 const C = ctx.C;
 const fx = JSON.parse(fs.readFileSync(new URL('./fixture.json', import.meta.url), 'utf8'));
 const games = Object.entries(fx.games).map(([id, g]) => ({ id, ...g })).sort((a, b) => a.date.localeCompare(b.date));
@@ -281,4 +281,53 @@ test('corredor automático: no es turno al bat, pero su carrera cuenta', () => {
   const b = { pa: 0, ...C.zero(C.BATK) };
   C.applyPA(b, { res: 'CA', reach: 4 }); C.applyPA(b, { res: 'CA', reach: 2 });
   assert.equal(b.pa, 0); assert.equal(b.ab, 0); assert.equal(b.r, 1); assert.equal(b.onb, 0);
+});
+
+test('notas del box score: dejados en base, doble plays, jonrones por entrada y datos del juego', () => {
+  const sheet = { slots: [{ pid: 'a' }, { pid: 'b' }, { pid: 'c' }], cells: {
+    '0_1': [{ res: 'H1', reach: 1 }], '1_1': [{ res: 'BB', reach: 2 }], '2_1': [{ res: 'K', out: 3 }],
+    '0_2': [{ res: 'HR', reach: 4, rbi: 1 }], '1_2': [{ res: 'H2', reach: 2, out: 1 }], '2_2': [{ res: 'DP', out: 3 }],
+    '0_3': [{ res: 'HR', reach: 4, rbi: 1 }], '1_3': [{ res: 'H1', reach: 1, cs: true, out: 1 }] } };
+  const sn = C.sheetNotes(sheet, s => s.pid);
+  assert.equal(sn.lob, 2, 'quedan en base el sencillo y la base por bolas de la 1ª; no cuentan los que anotaron, el atrapado ni el que fue out');
+  assert.deepEqual({ ...sn.gidp }, { c: 1 }); assert.deepEqual([...sn.hrInn.a], [2, 3]);
+  assert.equal(C.sheetNotes(sheet, s => s.pid, (si, inn) => inn === 1).lob, 0, 'la media entrada en curso no cuenta');
+  const notes = C.boxNotes([{ name: 'Díaz', h: 2, hr: 2, rbi: 2, hrInn: [2, 3] }, { name: 'Soto', h: 1, d: 1, sb: 1 }, { name: 'Ruiz', gidp: 1 }], 2);
+  const o = Object.fromEntries(notes.map(([k, v]) => [k, v]));
+  assert.equal(o.HR, 'Díaz 2 (2ª, 3ª)'); assert.equal(o['2B'], 'Soto'); assert.equal(o.BT, 'Díaz 8, Soto 2'); assert.equal(o.GIDP, 'Ruiz'); assert.equal(o.LOB, '2'); assert.equal(o['3B'], undefined);
+  const gi = Object.fromEntries(C.gameInfo({ hp: 'Pérez', b1: 'López', start: '19:05', end: '21:52', att: '12500' }).map(([k, v]) => [k, v]));
+  assert.equal(gi.Umpires, 'HP Pérez · 1B López'); assert.equal(gi['Duración'], '2:47'); assert.equal(gi.Asistencia, '12,500');
+  assert.equal(C.durMin('23:30', '01:10'), 100, 'juego que termina después de medianoche');
+  assert.equal(C.gameInfo({}).length, 0);
+});
+
+test('pizarra: notas del box score (dejados en base por entrada, jonrones y errores)', () => {
+  const c = vm.createContext({});
+  vm.runInContext(['../js/calc.js', '../js/posiciones.js', '../js/rosters.js', '../js/pizarra.js'].map(f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join(';\n') + ';this.X = { pzSim, pzNotes, pzBox, pzLine, PZ_GAMES };', c);
+  const X = c.X;
+  for (let cy = 0; cy < 2; cy++) X.PZ_GAMES.forEach((m, k) => {
+    const g = X.pzSim(k, cy), N = g.ev.length, prev = { A: 0, H: 0 };
+    for (let n = 1; n <= N; n++) {
+      const e = g.ev[n - 1], nx = g.ev[n]; if (nx && nx.pre.inn === e.pre.inn && nx.pre.half === e.pre.half) continue;
+      const l = X.pzNotes(g, n, e.side).lob; assert.ok(l - prev[e.side] >= 0 && l - prev[e.side] <= 3, `${m} ${e.pre.inn}ª: entre 0 y 3 dejados`); prev[e.side] = l;
+    }
+    const B = X.pzBox(g, N), L = X.pzLine(g, N);
+    ['A', 'H'].forEach(s => {
+      const r = X.pzNotes(g, N, s);
+      assert.equal(r.list.reduce((a, x) => a + x.hr, 0), B[s].bat.reduce((a, x) => a + x.hr, 0));
+      assert.ok(r.list.every(x => x.hrInn.length === x.hr));
+      assert.ok(r.list.reduce((a, x) => a + x.e, 0) <= L.E[s], 'errores con nombre ≤ errores del equipo');
+    });
+  });
+});
+
+test('bola por bola: la cuenta y el final del turno', () => {
+  let c = C.pitchCount('BSFF');
+  assert.deepEqual([c.b, c.s, c.n, c.end], [1, 2, 4, null], 'el foul con dos strikes no suma');
+  c = C.pitchCount('BSFFW'); assert.equal(c.end, 'K');
+  assert.equal(C.pitchCount('SSBS').end, 'KC', 'tercer strike cantado');
+  c = C.pitchCount('BBSBB'); assert.deepEqual([c.end, c.b], ['BB', 3], 'base por bolas; la cuenta mostrada llega a 3');
+  c = C.pitchCount('BX'); assert.equal(c.end, 'X');
+  c = C.pitchCount('BBBBSS'); assert.equal(c.n, 4, 'lo que sigue al final del turno se ignora'); assert.equal(c.seq, 'BBBB');
+  assert.equal(C.pitchCount('G').end, 'BG'); assert.equal(C.pitchCount('').n, 0); assert.equal(C.pitchCount('B?Z').n, 1);
 });

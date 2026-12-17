@@ -49,7 +49,7 @@ await call({ op: 'tgamePut', id: g1, draft: { official: { gid: g1 }, pit: [{ pid
 // Juego 1 cerrado (Laguna 5, Sultanes 2) para que el portal tenga posiciones, líderes y box score; juego 2 en vivo
 const L = (pid, pos, ab, h, o = {}) => ({ pid, pos, ab, h, r: 0, d: 0, t: 0, hr: 0, rbi: 0, bb: 0, so: 0, hbp: 0, sf: 0, sh: 0, sb: 0, cs: 0, ...o });
 await call({ op: 'tgameFinal', id: g1, draft: { official: { gid: g1 } }, line: { R: { A: 2, H: 5 }, H: { A: 7, H: 10 }, inn: 9, half: 'top' }, docs: {
-  home: { date: '2027-03-10', opp: 'Sultanes de Monterrey', ha: 'L', inns: 9, us: ['2', '0', '0', '1', '0', '2', '0', '0', 'X'], them: ['0', '0', '1', '0', '0', '0', '1', '0', '0'],
+  home: { date: '2027-03-10', opp: 'Sultanes de Monterrey', ha: 'L', inns: 9, info: { hp: 'Umpire de home', b1: 'Umpire de 1B', start: '19:05', end: '21:52', att: '9850' }, us: ['2', '0', '0', '1', '0', '2', '0', '0', 'X'], them: ['0', '0', '1', '0', '0', '0', '1', '0', '0'],
     lines: [L('ul6', 'LF', 4, 3, { hr: 2, rbi: 4, r: 2 }), L('ul2', 'RF', 4, 2, { r: 1, d: 1 }), L('ul0', 'CF', 4, 2, { sb: 2, r: 1 }), L('ul4', '1B', 3, 1, { bb: 1, r: 1, rbi: 1 }), L('ul1', 'SS', 4, 1), L('ul3', '3B', 4, 1, { so: 1 })],
     pit: [{ pid: 'ul16', from: '', outs: 21, h: 6, r: 2, er: 2, bb: 2, so: 8, hr: 1, np: 95, dec: 'G' }, { pid: 'ul21', from: '8', outs: 6, h: 1, r: 0, er: 0, bb: 0, so: 3, hr: 0, np: 24, dec: 'S' }] },
   away: { date: '2027-03-10', opp: 'Algodoneros del Unión Laguna', ha: 'V', inns: 9, us: ['0', '0', '1', '0', '0', '0', '1', '0', '0'], them: ['2', '0', '0', '1', '0', '2', '0', '0', 'X'],

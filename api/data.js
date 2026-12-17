@@ -62,6 +62,9 @@ async function db() {
       create table if not exists bs_tgames (id text primary key, tour_id text not null references bs_tours(id) on delete cascade,
         data jsonb not null default '{}'::jsonb, updated_at timestamptz not null default now());
       create index if not exists bs_tgames_tour on bs_tgames(tour_id);
+      create table if not exists bs_audit (id bigserial primary key, at timestamptz not null default now(), tour_id text, tgame_id text,
+        user_id text, user_name text not null default '', op text not null, detail jsonb not null default '{}'::jsonb);
+      create index if not exists bs_audit_game on bs_audit(tgame_id, at);
     `).then(() => fillSlugs(p)).catch(e => { ready = null; throw e; });
   }
   await ready;
@@ -91,6 +94,9 @@ const newId = p => p + crypto.randomBytes(6).toString('hex');
 const normEmail = e => String(e || '').trim().toLowerCase();
 const okEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 160;
 function fail(status, error, message) { const e = new Error(message || error); e.status = status; e.code = error; throw e; }
+// Respuestas públicas (portal, overlay, en vivo): la CDN de Vercel las guarda unos segundos, así miles de personas viendo el mismo juego
+// hacen una consulta a la base cada pocos segundos en vez de una por persona. No dependen de la sesión de quien pide.
+const pubCache = s => ({ 'Cache-Control': `public, max-age=0, s-maxage=${s}, stale-while-revalidate=${s * 5}` });
 function send(res, code, body, extraHeaders = {}) {
   res.setHeader('Cache-Control', 'no-store');
   for (const [k, v] of Object.entries(extraHeaders)) res.setHeader(k, v);
@@ -245,7 +251,13 @@ const offId = (gid, side) => gid + '_' + side; // id de la copia en los juegos d
 // Portal público: datos del torneo sin usuarios ni correos. Los números de cada jugador salen de las copias oficiales de los juegos cerrados
 const PUB_BAT = ['ab', 'r', 'h', 'd', 't', 'hr', 'rbi', 'bb', 'so', 'hbp', 'sf', 'sh', 'sb', 'cs'];
 const PUB_PIT = ['outs', 'h', 'r', 'er', 'bb', 'so', 'hr', 'np'];
-const pubGame = g => { const d = g.data || {}; return { id: g.id, no: d.no || '', date: d.date || '', time: d.time || '', park: d.park || '', away: d.away, home: d.home, status: d.status || 'prog', line: d.line || null }; };
+// Bitácora de los juegos oficiales: quién hizo qué y cuándo (no se borra al borrar el juego)
+const audit = (p, tour, game, me, op, detail = {}) => p.query('insert into bs_audit (tour_id, tgame_id, user_id, user_name, op, detail) values ($1, $2, $3, $4, $5, $6::jsonb)',
+  [tour || null, game || null, me ? me.id : null, me ? (me.name || me.email || '') : '', op, JSON.stringify(detail)]);
+const lineR = l => l && isObj(l.R) ? { A: Math.max(0, Math.round(Number(l.R.A) || 0)), H: Math.max(0, Math.round(Number(l.R.H) || 0)) } : null;
+// Firma del juego: en público solo la fecha (el portal no muestra a los anotadores)
+const pubSigned = s => isObj(s) ? { at: s.at || '' } : null;
+const pubGame = g => { const d = g.data || {}; return { id: g.id, no: d.no || '', date: d.date || '', time: d.time || '', park: d.park || '', away: d.away, home: d.home, status: d.status || 'prog', line: d.line || null, signed: pubSigned(d.signed) }; };
 async function pubTeams(p, ids) {
   return Object.fromEntries((await p.query('select id, name, category, slug, data from bs_teams where id = any($1)', [ids])).rows.map(t => [t.id, { id: t.id, name: t.name, category: t.category, ...teamLook(t.data) }]));
 }
@@ -336,7 +348,7 @@ export default async function handler(req, res) {
                                    from bs_live l join bs_teams t on t.id = l.team_id where l.token = $1`, [String(q0.live).slice(0, 80)])).rows[0];
         if (!lv) fail(404, 'live_gone', 'Este enlace ya no está disponible. Pide uno nuevo al coach.');
         if (!hasPlan(lv.data, 'gold')) fail(404, 'live_gone', 'Este enlace ya no está disponible en el paquete del equipo.');
-        return send(res, 200, { live: true, team: { id: lv.team_id, name: lv.name, category: lv.category, ...teamLook(lv.data) }, snap: lv.snap || null, ago: lv.ago });
+        return send(res, 200, { live: true, team: { id: lv.team_id, name: lv.name, category: lv.category, ...teamLook(lv.data) }, snap: lv.snap || null, ago: lv.ago }, pubCache(2));
       }
       // Portal del torneo: calendario, resultados, posiciones y líderes, sin usuario
       if (q0.tour) {
@@ -364,7 +376,7 @@ export default async function handler(req, res) {
         });
         const teams = await pubTeams(p, T.teams), rosters = await pubRosters(p, T.teams);
         const list = Object.values(players).map(x => ({ ...x, name: (rosters[x.team] && rosters[x.team][x.pid] || {}).name || 'Jugador', num: (rosters[x.team] && rosters[x.team][x.pid] || {}).num ?? '' }));
-        return send(res, 200, { tour: T, teams, games: gr.rows.map(pubGame), players: list, gp });
+        return send(res, 200, { tour: T, teams, games: gr.rows.map(pubGame), players: list, gp }, pubCache(10));
       }
       // Un juego del portal: el box score de los dos equipos (cerrado) o la hoja en curso (en vivo)
       if (q0.tgame) {
@@ -374,7 +386,7 @@ export default async function handler(req, res) {
         const docs = g.data.status === 'final' ? Object.fromEntries((await p.query('select id, data from bs_games where id = any($1)', [[offId(g.id, 'h'), offId(g.id, 'a')]])).rows.map(r => [r.id.endsWith('_h') ? 'home' : 'away', r.data])) : null;
         const dr = isObj(g.data.draft) ? g.data.draft : null;
         return send(res, 200, { tour: T, game: pubGame(g), teams: await pubTeams(p, ids), rosters: await pubRosters(p, ids), docs,
-          draft: !docs && dr ? { slots: dr.slots, cells: dr.cells, oslots: dr.oslots, ocells: dr.ocells, pit: dr.pit, opit: dr.opit, inns: dr.inns } : null });
+          draft: !docs && dr ? { slots: dr.slots, cells: dr.cells, oslots: dr.oslots, ocells: dr.ocells, pit: dr.pit, opit: dr.opit, inns: dr.inns, info: isObj(dr.info) ? dr.info : null, pend: isObj(dr.pend) ? { p: String(dr.pend.p || '').slice(0, 30) } : null } : null }, pubCache(2));
       }
       if (q0.share) {
         const sh = (await p.query('select s.team_id, s.pid, t.name, t.category, t.data from bs_shares s join bs_teams t on t.id = s.team_id where s.token = $1 and not s.revoked', [String(q0.share).slice(0, 80)])).rows[0];
@@ -558,22 +570,36 @@ export default async function handler(req, res) {
     }
 
     // ---- torneos: lista, captura del anotador oficial y cierre del juego
-    if (['tourList', 'tgameOpen', 'tgamePut', 'tgameFinal'].includes(op)) {
+    if (['tourList', 'tgameOpen', 'tgamePut', 'tgameFinal', 'tgameSign', 'tgameAudit'].includes(op)) {
       const mine = me.teams.map(t => t.id);
       const canScore = g => me.isAdmin || (!!g.data.scorer && g.data.scorer === me.id);
       const teamInfo = async ids => Object.fromEntries((await p.query('select id, name, category, slug, data from bs_teams where id = any($1)', [ids])).rows.map(t => [t.id, { id: t.id, name: t.name, category: t.category, slug: t.slug || '', ...teamLook(t.data) }]));
-      const sum = g => { const d = g.data; return { id: g.id, tour: g.tour_id, no: d.no || '', date: d.date || '', time: d.time || '', park: d.park || '', away: d.away, home: d.home, scorer: d.scorer || '', scorerName: d.scorerName || '', status: d.status || 'prog', line: d.line || null, mine: canScore(g) }; };
+      const sum = g => { const d = g.data; return { id: g.id, tour: g.tour_id, no: d.no || '', date: d.date || '', time: d.time || '', park: d.park || '', away: d.away, home: d.home, scorer: d.scorer || '', scorerName: d.scorerName || '', status: d.status || 'prog', line: d.line || null, mine: canScore(g), signed: isObj(d.signed) ? d.signed : null }; };
       if (op === 'tourList') {
         const [tr, gr] = await Promise.all([p.query('select id, data from bs_tours order by created_at desc'), p.query("select id, tour_id, data from bs_tgames order by data->>'date', data->>'time', data->>'no'")]);
         // Cada quien ve los torneos de sus equipos y los que tiene juegos por anotar; el administrador y el supervisor, todos
         const tours = tr.rows.map(t => ({ id: t.id, ...pubTour(t.data), games: gr.rows.filter(g => g.tour_id === t.id) }))
           .filter(t => me.isAdmin || me.isSupervisor || t.teams.some(x => mine.includes(x)) || t.games.some(canScore));
         const teams = await teamInfo([...new Set(tours.flatMap(t => t.teams))]);
-        return send(res, 200, { tours: tours.map(t => ({ ...t, games: t.games.map(sum) })), teams, isAdmin: me.isAdmin });
+        return send(res, 200, { tours: tours.map(t => ({ ...t, games: t.games.map(sum) })), teams, isAdmin: me.isAdmin, isSup: !!me.isSupervisor });
       }
       const g = (await p.query('select id, tour_id, data from bs_tgames where id = $1', [String(b.id || '')])).rows[0];
       if (!g) fail(404, 'not_found', 'Ese juego ya no existe.');
+      if (op === 'tgameAudit') {
+        if (!me.isAdmin && !me.isSupervisor && !canScore(g)) fail(403, 'forbidden');
+        const r = await p.query('select at, user_name, op, detail from bs_audit where tgame_id = $1 order by at, id', [g.id]);
+        return send(res, 200, { log: r.rows.map(x => ({ at: new Date(x.at).toISOString(), by: x.user_name, op: x.op, detail: x.detail || {} })), signed: g.data.signed || null });
+      }
       if (!canScore(g)) fail(403, 'forbidden', 'Solo el anotador oficial asignado puede capturar este juego.');
+      // Un juego firmado ya no se cambia; solo un administrador lo puede desbloquear (y queda en la bitácora)
+      if (isObj(g.data.signed) && op !== 'tgameOpen') fail(423, 'signed', 'Este juego ya está firmado por el anotador oficial y no se puede cambiar. Pide a un administrador que lo desbloquee.');
+      if (op === 'tgameSign') {
+        if (g.data.status !== 'final') fail(400, 'not_final', 'Primero cierra el juego.');
+        const signed = { by: me.id, name: me.name || me.email, at: new Date().toISOString() };
+        await p.query('update bs_tgames set data = $2::jsonb, updated_at = now() where id = $1', [g.id, JSON.stringify({ ...g.data, signed })]);
+        await audit(p, g.tour_id, g.id, me, 'sign', { R: lineR(g.data.line) });
+        return send(res, 200, { ok: true, signed });
+      }
       const tour = pubTour(((await p.query('select data from bs_tours where id = $1', [g.tour_id])).rows[0] || {}).data);
       if (op === 'tgameOpen') {
         const ro = await p.query(`select id, team_id, data, ${VER} as v from bs_roster where team_id = any($1)`, [[g.data.home, g.data.away]]);
@@ -594,8 +620,12 @@ export default async function handler(req, res) {
       if (!isObj(b.draft)) fail(400, 'bad_request');
       const line = isObj(b.line) ? b.line : null;
       if (op === 'tgamePut') {
-        const json = JSON.stringify({ ...g.data, draft: b.draft, line, status: g.data.status === 'final' ? 'final' : 'live' }); if (json.length > MAX_DOC) fail(413, 'too_big', 'El box score es demasiado grande.');
+        // En la bitácora: el arranque de la captura y el inicio de una corrección de un juego ya cerrado
+        const st0 = g.data.status || 'prog', fixing = st0 === 'final' && !g.data.fixing;
+        const json = JSON.stringify({ ...g.data, draft: b.draft, line, status: st0 === 'final' ? 'final' : 'live', ...(fixing ? { fixing: true } : {}) }); if (json.length > MAX_DOC) fail(413, 'too_big', 'El box score es demasiado grande.');
         await p.query('update bs_tgames set data = $2::jsonb, updated_at = now() where id = $1', [g.id, json]);
+        if (st0 === 'prog') await audit(p, g.tour_id, g.id, me, 'start', {});
+        if (fixing) await audit(p, g.tour_id, g.id, me, 'fix', { R: lineR(g.data.finalLine || g.data.line) });
         return send(res, 200, { ok: true });
       }
       if (!isObj(b.docs) || !isObj(b.docs.home) || !isObj(b.docs.away)) fail(400, 'bad_request');
@@ -606,8 +636,9 @@ export default async function handler(req, res) {
           const doc = { ...d, official: { tour: g.tour_id, game: g.id, side, name: tour.name }, _by: me.name || me.email };
           await upsertDoc(client, 'bs_games', offId(g.id, side), teamId, doc);
         }
-        await client.query('update bs_tgames set data = $2::jsonb, updated_at = now() where id = $1', [g.id, JSON.stringify({ ...g.data, draft: b.draft, line, status: 'final', closedBy: me.name || me.email })]);
+        await client.query('update bs_tgames set data = $2::jsonb, updated_at = now() where id = $1', [g.id, JSON.stringify({ ...g.data, draft: b.draft, line, status: 'final', closedBy: me.name || me.email, fixing: false, finalLine: line })]);
         await client.query('commit');
+        await audit(p, g.tour_id, g.id, me, g.data.status === 'final' ? 'refinal' : 'final', { R: lineR(line), prev: g.data.status === 'final' ? lineR(g.data.finalLine || g.data.line) : null });
       } catch (e) { await client.query('rollback').catch(() => {}); throw e; }
       finally { client.release(); }
       return send(res, 200, { ok: true });
@@ -809,6 +840,7 @@ export default async function handler(req, res) {
         const inns = Math.min(12, Math.max(1, Number(b.inns) || 9));
         const data = { ...((prev && prev.data) || {}), name, category: String(b.category || '').trim().slice(0, 60), inns, mode: TOUR_MODES.includes(b.mode) ? b.mode : 'trad', teams: ids.filter(x => teams.includes(x)), rules: tourRules(b.rules, inns), public: !!b.public };
         await p.query('insert into bs_tours (id, data) values ($1, $2::jsonb) on conflict (id) do update set data = excluded.data', [id, JSON.stringify(data)]);
+        await audit(p, id, null, me, prev ? 'tour_edit' : 'tour_new', { name });
         return send(res, 200, { ok: true, id });
       }
       if (op === 'adminTourDelete') {
@@ -816,6 +848,7 @@ export default async function handler(req, res) {
         // Se van también las copias de sus juegos oficiales en cada equipo
         await p.query("delete from bs_games where data->'official'->>'tour' = $1", [b.id]);
         await p.query('delete from bs_tours where id = $1', [b.id]);
+        await audit(p, b.id, null, me, 'tour_delete', {});
         return send(res, 200, { ok: true });
       }
       if (op === 'adminTgameSave') {
@@ -831,12 +864,24 @@ export default async function handler(req, res) {
         const data = { ...((prev && prev.data) || { status: 'prog' }), no: String(b.no || '').slice(0, 10), date: /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : '', time: /^\d{2}:\d{2}$/.test(b.time || '') ? b.time : '',
           park: String(b.park || '').trim().slice(0, 80), away: b.away, home: b.home, scorer: b.scorer || '', scorerName };
         await p.query('insert into bs_tgames (id, tour_id, data) values ($1, $2, $3::jsonb) on conflict (id) do update set data = excluded.data, updated_at = now()', [id, b.tour, JSON.stringify(data)]);
+        const ch = prev ? ['no', 'date', 'time', 'park', 'away', 'home', 'scorer'].filter(k => String(prev.data[k] || '') !== String(data[k] || '')) : [];
+        if (!prev || ch.length) await audit(p, b.tour, id, me, prev ? 'game_edit' : 'game_new', { fields: ch, date: data.date, time: data.time, scorer: scorerName });
         return send(res, 200, { ok: true, id });
+      }
+      if (op === 'adminTgameUnlock') {
+        const g = validId(b.id) && (await p.query('select id, tour_id, data from bs_tgames where id = $1', [b.id])).rows[0]; if (!g) fail(404, 'not_found', 'Ese juego ya no existe.');
+        const reason = String(b.reason || '').trim().slice(0, 300); if (!reason) fail(400, 'no_reason', 'Escribe el motivo del desbloqueo.');
+        if (!isObj(g.data.signed)) return send(res, 200, { ok: true });
+        await p.query('update bs_tgames set data = $2::jsonb, updated_at = now() where id = $1', [g.id, JSON.stringify({ ...g.data, signed: null })]);
+        await audit(p, g.tour_id, g.id, me, 'unlock', { reason, signedBy: g.data.signed.name || '', signedAt: g.data.signed.at || '' });
+        return send(res, 200, { ok: true });
       }
       if (op === 'adminTgameDelete') {
         if (!validId(b.id)) fail(400, 'bad_request');
         await p.query('delete from bs_games where id = any($1)', [[offId(b.id, 'h'), offId(b.id, 'a')]]);
+        const gone = (await p.query('select tour_id from bs_tgames where id = $1', [b.id])).rows[0];
         await p.query('delete from bs_tgames where id = $1', [b.id]);
+        if (gone) await audit(p, gone.tour_id, b.id, me, 'game_delete', {});
         return send(res, 200, { ok: true });
       }
       if (op === 'adminUserDelete') {

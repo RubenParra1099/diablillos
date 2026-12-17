@@ -375,3 +375,64 @@ function mercyEnd(away, home, rule) {
   }
   return null;
 }
+
+/* ---------- Notas del box score oficial ---------- */
+// De la hoja de anotación: corredores dejados en base, doble plays que bateó cada uno y en qué entradas pegó sus jonrones.
+// keyAt(slot, inn, si) dice quién bateó en ese turno (pid o nombre). skip(si, inn) deja fuera una media entrada (la que va en curso).
+function sheetNotes(sheet, keyAt, skip) {
+  const out = { lob: 0, gidp: {}, hrInn: {} };
+  if (!sheet || !sheet.cells) return out;
+  Object.entries(sheet.cells).forEach(([k, arr]) => {
+    const [si, inn] = k.split('_').map(Number), s = (sheet.slots || [])[si]; if (!s || (skip && skip(si, inn))) return;
+    const who = keyAt(s, inn, si);
+    (arr || []).forEach(pa => {
+      if (!pa || !RES[pa.res]) return;
+      const reach = num(pa.reach);
+      if (reach > 0 && reach < 4 && !num(pa.out) && !pa.cs) out.lob++;
+      if (pa.res === 'DP') out.gidp[who] = (out.gidp[who] || 0) + 1;
+      if (pa.res === 'HR') (out.hrInn[who] ||= []).push(inn);
+    });
+  });
+  Object.values(out.hrInn).forEach(a => a.sort((x, y) => x - y));
+  return out;
+}
+// Notas como en los box score de MLB ("2B: Díaz, Soto 2."). Cada jugador: { name, h, d, t, hr, rbi, sb, cs, sf, sh, hbp, gidp, e, dp, hrInn }
+const NOTE_LAB = { '2B': 'Dobles', '3B': 'Triples', HR: 'Jonrones (entrada)', BT: 'Bases totales', CI: 'Carreras impulsadas', FS: 'Fly de sacrificio', TS: 'Toque de sacrificio', BG: 'Golpeados por lanzamiento', GIDP: 'Batearon para doble play', BR: 'Bases robadas', AR: 'Atrapados robando', E: 'Errores', DP: 'Participaron en doble play', LOB: 'Corredores dejados en base' };
+function boxNotes(list, lob) {
+  const out = [], who = (k, f) => list.filter(x => num(x[k]) > 0).map(x => x.name + (num(x[k]) > 1 ? ' ' + num(x[k]) : '') + (f ? f(x) : ''));
+  const add = (lab, xs) => { if (xs.length) out.push([lab, xs.join(', ')]); };
+  add('2B', who('d')); add('3B', who('t'));
+  add('HR', who('hr', x => x.hrInn && x.hrInn.length ? ` (${x.hrInn.map(i => i + 'ª').join(', ')})` : ''));
+  add('BT', list.filter(x => num(x.h)).map(x => `${x.name} ${num(x.h) + num(x.d) + 2 * num(x.t) + 3 * num(x.hr)}`));
+  add('CI', who('rbi')); add('FS', who('sf')); add('TS', who('sh')); add('BG', who('hbp')); add('GIDP', who('gidp'));
+  add('BR', who('sb')); add('AR', who('cs')); add('E', who('e')); add('DP', who('dp'));
+  if (lob != null) out.push(['LOB', String(lob)]);
+  return out;
+}
+// Datos del juego: umpires, hora de inicio y de término (con la duración) y asistencia
+const durMin = (a, b) => { const m = t => /^\d{1,2}:\d{2}$/.test(t || '') ? +t.split(':')[0] * 60 + +t.split(':')[1] : null, x = m(a), y = m(b); return x == null || y == null ? null : ((y - x + 1440) % 1440) || null; };
+const fmtDur = m => Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0');
+function gameInfo(info) {
+  const i = info || {}, out = [], t = v => String(v == null ? '' : v).trim();
+  const u = [['hp', 'HP'], ['b1', '1B'], ['b2', '2B'], ['b3', '3B']].filter(([k]) => t(i[k])).map(([k, l]) => `${l} ${t(i[k])}`);
+  if (u.length) out.push(['Umpires', u.join(' · ')]);
+  if (t(i.start)) out.push(['Inicio', t(i.start)]);
+  const d = durMin(t(i.start), t(i.end)); if (d) out.push(['Duración', fmtDur(d)]);
+  if (num(i.att)) out.push(['Asistencia', num(i.att).toLocaleString('en-US')]);
+  return out;
+}
+
+/* ---------- Bola por bola ---------- */
+// Lanzamientos de un turno: B bola, S strike cantado, W strike tirándole, F foul, X en juego, G golpe.
+// El foul con dos strikes no suma; la cuarta bola, el tercer strike, el golpe o la bola en juego terminan el turno (lo que siga se ignora).
+const PITCH_T = { B: 'Bola', S: 'Strike cantado', W: 'Strike tirándole', F: 'Foul', X: 'En juego', G: 'Golpe' };
+function pitchCount(seq) {
+  let b = 0, s = 0, end = null; const list = [];
+  for (const t of String(seq || '')) {
+    if (end || !PITCH_T[t]) continue;
+    if (t === 'B') b++; else if (t === 'S' || t === 'W' || (t === 'F' && s < 2)) s++;
+    if (t === 'G') end = 'BG'; else if (t === 'X') end = 'X'; else if (b >= 4) end = 'BB'; else if (s >= 3) end = t === 'S' ? 'KC' : 'K';
+    list.push({ t, b, s });
+  }
+  return { b: Math.min(b, 3), s: Math.min(s, 2), n: list.length, end, list, seq: list.map(q => q.t).join('') };
+}

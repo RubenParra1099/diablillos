@@ -1,7 +1,7 @@
 // Service worker: deja abrir la app sin señal en el campo.
 // La app (index.html, js/calc.js, íconos) se pide primero a la red para tener siempre la última versión y, si no hay señal, sale de la copia.
 // Las librerías (PDF) y tipografías se sirven de la copia. Los datos (/api/) nunca se guardan aquí: de eso se encarga la app.
-const CACHE = 'bs-app-v17', PHOTOS = 'bs-photos-v1';
+const CACHE = 'bs-app-v19', PHOTOS = 'bs-photos-v1';
 const SHELL = ['/', '/index.html', '/js/calc.js', '/js/posiciones.js', '/js/rosters.js', '/js/pizarra.js', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/img/torneo-mazatlan.png', ...['UL', 'MTY', 'JAL', 'MVA', 'TIJ', 'DL', 'AGS', 'SAL', 'CHI', 'DGO', 'MEX', 'YUC', 'PUE', 'TAB', 'OAX', 'LEO', 'CAM', 'VER', 'QR', 'QRO'].map(a => `/img/lmb/${a}.png`)];
 
 self.addEventListener('install', e => {
@@ -26,4 +26,11 @@ self.addEventListener('fetch', e => {
   if (/(^|\.)cdnjs\.cloudflare\.com$|(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) {
     e.respondWith(caches.match(req).then(r => r || fetch(req).then(keep)));
   }
+});
+
+// Avisos de carreras: al tocarlo se abre la página del juego (o se enfoca si ya está abierta)
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || '/';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => { const c = cs.find(x => x.url === url) || cs[0]; return c ? c.focus().then(() => c.url !== url && c.navigate ? c.navigate(url) : c) : self.clients.openWindow(url); }));
 });
