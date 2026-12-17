@@ -142,17 +142,24 @@ function pzBox(g, n) {
   ['A', 'H'].forEach(s => {
     const ab = g[s], bat = {}, pit = {}, order = g.order ? g.order[s] : g.lu[s];
     order.forEach(i => bat[i] = { i, ab: 0, r: 0, h: 0, d: 0, t: 0, rbi: 0, bb: 0, so: 0, hr: 0, res: [], ev: [], sub: !!(g.subOf && g.subOf[s][i]) });
-    const pc = pzPitches(g);
+    const pc = pzPitches(g), resp = {}, unearned = new Set();
+    const pitRow = i => pit[i] || (pit[i] = { i, outs: 0, h: 0, r: 0, er: 0, bb: 0, so: 0, hbp: 0, hr: 0, bf: 0, np: 0, st: 0 });
     g.ev.slice(0, n).forEach((e, k) => {
+      // El corredor emergente hereda al pitcher responsable y si se embasó por error
+      (g.subs || []).forEach(x => { if (x.at === k && x.kind === 'PR' && x.side !== s) { resp[x.who] = resp[x.out]; if (unearned.has(x.out)) unearned.add(x.who); } });
       if (e.side === s) {
         const b = bat[e.who]; if (!b) return;
         if (!['SB', 'CS'].includes(e.res)) { b.res.push(e.res); b.ev.push(k); if (!['BB', 'BG', 'FS'].includes(e.res)) b.ab++; if (['H1', 'H2', 'H3', 'HR'].includes(e.res)) b.h++; if (e.res === 'H2') b.d++; if (e.res === 'H3') b.t++; if (e.res === 'HR') b.hr++; if (e.res === 'BB') b.bb++; if (e.res === 'K' || e.res === 'KC') b.so++; b.rbi += e.rbi; }
         e.sc.forEach(i => bat[i] && bat[i].r++);
       } else {
-        const p = pit[e.pre.pit] || (pit[e.pre.pit] = { i: e.pre.pit, outs: 0, h: 0, r: 0, bb: 0, so: 0, hr: 0, bf: 0, np: 0 });
-        p.outs += e.outs - e.pre.outs; p.r += e.runs; if (pc[k]) p.np += pc[k].list.length;
-        if (!['SB', 'CS'].includes(e.res)) p.bf++;
-        if (['H1', 'H2', 'H3', 'HR'].includes(e.res)) p.h++; if (e.res === 'HR') p.hr++; if (e.res === 'BB') p.bb++; if (e.res === 'K' || e.res === 'KC') p.so++;
+        const p = pitRow(e.pre.pit), steal = e.res === 'SB' || e.res === 'CS';
+        p.outs += e.outs - e.pre.outs;
+        if (pc[k]) { p.np += pc[k].list.length; p.st += pc[k].list.filter(q => q.t !== 'B' && q.t !== 'G').length; }
+        if (!steal) { p.bf++; unearned.delete(e.who); }
+        if (['H1', 'H2', 'H3', 'HR'].includes(e.res)) p.h++; if (e.res === 'HR') p.hr++; if (e.res === 'BB') p.bb++; if (e.res === 'BG') p.hbp++; if (e.res === 'K' || e.res === 'KC') p.so++;
+        // Cada carrera es del pitcher que lo puso en base; no es limpia si se embasó por error o si entró en una jugada de error
+        e.sc.forEach(i => { const q = pitRow(resp[i] != null && i !== e.who ? resp[i] : e.pre.pit); q.r++; if (!unearned.has(i) && e.res !== 'E') q.er++; unearned.delete(i); });
+        if (!steal && ['H1', 'H2', 'H3', 'HR', 'BB', 'BG', 'E'].includes(e.res)) { resp[e.who] = e.pre.pit; if (e.res === 'E') unearned.add(e.who); }
       }
     });
     out[s] = { ab, bat: order.map(i => bat[i]), pit: Object.values(pit).filter(p => p.bf || p.outs) };
@@ -316,8 +323,10 @@ function pzManNow(rec) {
     if (x.pos) pos[x.side][x.slot] = x.pos;
     if (x.kind === 'PR') { const b = s.bases.indexOf(x.out); if (b >= 0) s.bases[b] = x.who; }
   });
+  s.defs = [];
   rec.ev.forEach((e, k) => {
     subs(k);
+    const fk = e.side === 'A' ? 'H' : 'A', m = {}; pos[fk].forEach((p, j) => { m[p] = lu[fk][j]; }); s.defs.push(m);
     if (e.res !== 'SB' && e.res !== 'CS') s.nx[e.side] = (s.nx[e.side] + 1) % rec.lu[e.side].length;
     s.outs = e.outs; s.score = { ...e.score }; s.bases = e.post.slice();
     if (s.outs >= 3) { s.outs = 0; s.bases = [null, null, null]; if (s.half === 'top') s.half = 'bottom'; else { s.half = 'top'; s.inn++; } }
@@ -342,6 +351,7 @@ function pzManGame(rec) {
   ev.forEach(e => { if (['H1', 'H2', 'H3', 'HR'].includes(e.res)) hits[e.side]++; if (e.res === 'E') errors[e.side === 'A' ? 'H' : 'A']++; });
   const g = { A: rec.A, H: rec.H, ev, line, final: { ...s.score }, hits, errors, lu: { A: s.lu.A.slice(), H: s.lu.H.slice() }, inns: rec.inns || 9, manual: true, t0: rec.t0, t1: rec.t1 };
   // Orden del box score: cada titular y debajo los que entraron por él, con el número de su turno al bat
+  g.defAt = s.defs;
   g.order = { A: [], H: [] }; g.slotNo = { A: {}, H: {} }; g.subOf = { A: {}, H: {} }; g.subs = rec.subs || []; g.pos = s.pos;
   ['A', 'H'].forEach(sd => rec.lu[sd].forEach((i, j) => {
     g.order[sd].push(i); g.slotNo[sd][i] = j + 1;
@@ -497,6 +507,31 @@ function pzSubTxt(g, x) {
   if (x.kind === 'POS') return `${a} pasa a ${x.pos}.`;
   if (x.kind === 'DEF' && x.pos) return `Entra ${a} a ${x.pos} por ${b}, ${x.slot + 1}º en el orden.`;
   return x.kind === 'PH' ? `${a} batea de emergente por ${b}.` : x.kind === 'PR' ? `${a} entra a correr por ${b}.` : `Entra ${a} (${R[x.who].pos}) por ${b}, ${x.slot + 1}º en el orden.`;
+}
+// Fildeo de un equipo después de n jugadas, sacado de la jugada anotada: 6-3 da asistencia al 6 y out al 3, F8 out al 8, 3U out al 3,
+// 6-4-3 doble play (asistencias al 6 y al 4, outs al 4 y al 3), E5 error al 5, el ponche es out del receptor y el atrapado robando
+// asistencia del receptor (del pitcher en home) y out de quien cubre. Los outs en el corrido del anotador no tienen fildeador.
+const PZ_NUM = { 2: 'C', 3: '1B', 4: '2B', 5: '3B', 6: 'SS', 7: 'LF', 8: 'CF', 9: 'RF' };
+function pzFielding(g, n, s) {
+  const F = {}, row = (k, i) => F[k + i] || (F[k + i] = { k, i, po: 0, a: 0, e: 0, dp: 0 }), pits = [];
+  const def0 = {}; g.lu[s].forEach(i => { def0[ROSTERS_DEMO[g[s]].bat[i].pos] = i; });
+  g.ev.slice(0, n).forEach((e, k) => {
+    if (e.side === s) return;
+    if (!pits.includes(e.pre.pit)) pits.push(e.pre.pit);
+    const map = g.defAt ? g.defAt[k] : def0, add = (z, f) => { const r = z === 1 ? row('p', e.pre.pit) : map[PZ_NUM[z]] != null ? row('b', map[PZ_NUM[z]]) : null; if (r) r[f]++; };
+    const play = String(e.play || '').toUpperCase(), d = (play.match(/[1-9]/g) || []).map(Number);
+    if (e.res === 'K' || e.res === 'KC') add(2, 'po');
+    else if (e.res === 'CS') { const b = e.pre.bases.indexOf(e.who); add(b === 2 ? 1 : 2, 'a'); add([6, 5, 2][b], 'po'); }
+    else if (e.res === 'E') { if (d[0]) add(d[0], 'e'); }
+    else if (['O', 'DP', 'FS'].includes(e.res) && d.length) {
+      if (/^[FLP]/.test(play) || d.length === 1) add(d[0], 'po');
+      else { d.slice(0, -1).forEach(z => add(z, 'a')); add(d[d.length - 1], 'po'); if (e.res === 'DP' && d.length >= 3) add(d[d.length - 2], 'po'); }
+      if (e.res === 'DP') [...new Set(d)].forEach(z => add(z, 'dp'));
+    }
+  });
+  // Todos los que jugaron a la defensiva (sin el bateador designado ni el emergente que no salió al campo) y los pitchers
+  const order = (g.order ? g.order[s] : g.lu[s]).filter(i => { const t = pzPosTxt(g, s, i); return !/^(DH|BE|CE)$/.test(t) && t !== 'BD'; });
+  return [...order.map(i => ({ ...row('b', i), pos: pzPosTxt(g, s, i).replace(/^(BE|CE)-/, '') })), ...pits.map(i => ({ ...row('p', i), pos: 'P' }))];
 }
 // Posición en el juego (box score y hoja); en la simulación, la del roster
 function pzPosTxt(g, s, i) { return (g.posTxt && g.posTxt[s][i]) || ROSTERS_DEMO[g[s]].bat[i].pos; }
