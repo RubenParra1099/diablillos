@@ -400,3 +400,34 @@ test('pizarra: sustitutos en el juego anotado (emergente, corredor emergente, ca
   assert.equal(rec.subs.length, 1, 'al deshacer la jugada se van los cambios hechos después');
   assert.equal(X.pzNotes(X.pzState(0).g, 0, 'A').list.length, 10, 'las notas incluyen al sustituto');
 });
+
+test('pizarra: posiciones de los sustitutos (el emergente hereda la posición, cambio de posición e intercambio)', () => {
+  const c = vm.createContext({});
+  vm.runInContext(['../js/posiciones.js', '../js/rosters.js', '../js/pizarra.js'].map(f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join(';\n') + ';this.X = { pzSetManual, pzState, pzManAdd, pzManPitch, pzManNow, pzManSub, pzManSubUndo, pzManPos, pzManBench, pzLineup, pzPosTxt, ROSTERS_DEMO };', c);
+  const X = c.X;
+  const rec = { on: true, v: 1, A: 'MEX', H: 'UL', inns: 9, t0: 1, lu: { A: X.pzLineup('MEX').map(p => p.i), H: X.pzLineup('UL').map(p => p.i) }, pit: { A: 0, H: 1 }, ev: [], pc: [], cur: [] };
+  X.pzSetManual(rec);
+  const R = X.ROSTERS_DEMO.MEX.bat, pos0 = [...X.pzManNow(rec).pos.A], ph = X.pzManBench(rec, 'A')[0];
+  assert.ok(X.pzManSub(rec, 'A', 0, ph, 'PH'));
+  let s = X.pzManNow(rec);
+  assert.equal(s.pos.A[0], pos0[0], 'el emergente toma la posición del que salió');
+  assert.equal(X.pzPosTxt(X.pzState(0).g, 'A', ph), 'BE', 'mientras batea es BE');
+  rec.cur.push(X.pzManPitch(rec.cur, 'W', { x: 0, y: 0 })); rec.cur.push(X.pzManPitch(rec.cur, 'W', { x: 0, y: 0 })); rec.cur.push(X.pzManPitch(rec.cur, 'W', { x: 0, y: 0 }));
+  X.pzManAdd(rec, { res: 'K' });
+  for (let k = 0; k < 2; k++) { rec.cur.push(X.pzManPitch(rec.cur, 'X', { x: 0, y: 0 })); X.pzManAdd(rec, { res: 'O', play: '6-3' }); }
+  assert.equal(X.pzManNow(rec).bk, 'H', 'el visitante sale a la defensiva');
+  assert.equal(X.pzPosTxt(X.pzState(0).g, 'A', ph), 'BE-' + pos0[0], 'al salir al campo juega la posición de su turno');
+  // Lo mueve a la posición del 4º bate: se intercambian
+  const target = pos0[3];
+  assert.ok(X.pzManPos(rec, 'A', 0, target));
+  s = X.pzManNow(rec);
+  assert.equal(s.pos.A[0], target); assert.equal(s.pos.A[3], pos0[0], 'el que estaba ahí pasa a la que dejó');
+  assert.equal(new Set(s.pos.A).size, 9, 'nadie repite posición');
+  assert.ok(X.pzManSubUndo(rec)); assert.deepEqual([...X.pzManNow(rec).pos.A], pos0, 'deshacer quita el cambio y el intercambio');
+  // Cambio defensivo a otra posición
+  const df = X.pzManBench(rec, 'A')[0];
+  assert.ok(X.pzManSub(rec, 'A', 5, df, 'DEF', pos0[2]));
+  s = X.pzManNow(rec); assert.equal(s.pos.A[5], pos0[2]); assert.equal(s.pos.A[2], pos0[5]);
+  assert.equal(X.pzPosTxt(X.pzState(0).g, 'A', df), pos0[2]);
+  assert.equal(R[s.lu.A[5]].n, R[df].n);
+});

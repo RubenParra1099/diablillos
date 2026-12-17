@@ -258,7 +258,7 @@ function pzNotes(g, n, s) {
       else if (e.res === 'FS') b.sf++; else if (e.res === 'BG') b.hbp++; else if (e.res === 'DP') { b.gidp++; half.gone++; }
       b.rbi += e.rbi;
     } else if (e.res === 'E' && /^E\d$/.test(e.play || '')) {
-      const i = g.lu[s].find(x => bat(x).pos === PZ_POS[+e.play[1]]); if (i != null) P[i].e++;
+      const i = g.pos ? g.lu[s][g.pos[s].indexOf(PZ_POS[+e.play[1]])] : g.lu[s].find(x => bat(x).pos === PZ_POS[+e.play[1]]); if (i != null && P[i]) P[i].e++;
     }
   });
   close();
@@ -308,7 +308,14 @@ function pzSetManual(rec) {
 function pzManNow(rec) {
   const s = { inn: 1, half: 'top', outs: 0, bases: [null, null, null], score: { A: 0, H: 0 }, nx: { A: 0, H: 0 } }, inns = rec.inns || 9;
   const lu = { A: rec.lu.A.slice(), H: rec.lu.H.slice() };
-  const subs = k => (rec.subs || []).forEach(x => { if (x.at !== k) return; lu[x.side][x.slot] = x.who; if (x.kind === 'PR') { const b = s.bases.indexOf(x.out); if (b >= 0) s.bases[b] = x.who; } });
+  const pos = { A: rec.lu.A.map(i => ROSTERS_DEMO[rec.A].bat[i].pos), H: rec.lu.H.map(i => ROSTERS_DEMO[rec.H].bat[i].pos) };
+  // Cambio: el que entra toma el turno y la posición del que sale (o la que se eligió); POS solo mueve de posición
+  const subs = k => (rec.subs || []).forEach(x => {
+    if (x.at !== k) return;
+    if (x.kind !== 'POS') lu[x.side][x.slot] = x.who;
+    if (x.pos) pos[x.side][x.slot] = x.pos;
+    if (x.kind === 'PR') { const b = s.bases.indexOf(x.out); if (b >= 0) s.bases[b] = x.who; }
+  });
   rec.ev.forEach((e, k) => {
     subs(k);
     if (e.res !== 'SB' && e.res !== 'CS') s.nx[e.side] = (s.nx[e.side] + 1) % rec.lu[e.side].length;
@@ -316,7 +323,7 @@ function pzManNow(rec) {
     if (s.outs >= 3) { s.outs = 0; s.bases = [null, null, null]; if (s.half === 'top') s.half = 'bottom'; else { s.half = 'top'; s.inn++; } }
   });
   subs(rec.ev.length);
-  s.lu = lu;
+  s.lu = lu; s.pos = pos;
   // Termina solo cuando el local va arriba en la baja de la última entrada (o ya no necesita batear) o alguien gana una entrada extra
   s.over = !!rec.fin || (s.half === 'bottom' && s.inn >= inns && s.score.H > s.score.A) || (s.half === 'top' && s.inn > inns && s.score.A !== s.score.H);
   s.bk = s.half === 'top' ? 'A' : 'H'; s.fk = s.bk === 'A' ? 'H' : 'A';
@@ -335,11 +342,23 @@ function pzManGame(rec) {
   ev.forEach(e => { if (['H1', 'H2', 'H3', 'HR'].includes(e.res)) hits[e.side]++; if (e.res === 'E') errors[e.side === 'A' ? 'H' : 'A']++; });
   const g = { A: rec.A, H: rec.H, ev, line, final: { ...s.score }, hits, errors, lu: { A: s.lu.A.slice(), H: s.lu.H.slice() }, inns: rec.inns || 9, manual: true, t0: rec.t0, t1: rec.t1 };
   // Orden del box score: cada titular y debajo los que entraron por él, con el número de su turno al bat
-  g.order = { A: [], H: [] }; g.slotNo = { A: {}, H: {} }; g.subOf = { A: {}, H: {} }; g.subs = rec.subs || [];
+  g.order = { A: [], H: [] }; g.slotNo = { A: {}, H: {} }; g.subOf = { A: {}, H: {} }; g.subs = rec.subs || []; g.pos = s.pos;
   ['A', 'H'].forEach(sd => rec.lu[sd].forEach((i, j) => {
     g.order[sd].push(i); g.slotNo[sd][i] = j + 1;
-    g.subs.filter(x => x.side === sd && x.slot === j).forEach(x => { g.order[sd].push(x.who); g.subOf[sd][x.who] = x.kind; });
+    g.subs.filter(x => x.side === sd && x.slot === j && x.kind !== 'POS').forEach(x => { g.order[sd].push(x.who); g.subOf[sd][x.who] = x.kind; });
   }));
+  // Posiciones que jugó cada uno en el juego, como en el box score de MLB: "3B", "BE-3B", "CE", "SS-2B"
+  const R = { A: ROSTERS_DEMO[rec.A].bat, H: ROSTERS_DEMO[rec.H].bat }, pl = { A: {}, H: {} }, cur = { A: rec.lu.A.map(i => R.A[i].pos), H: rec.lu.H.map(i => R.H[i].pos) };
+  ['A', 'H'].forEach(sd => rec.lu[sd].forEach((i, j) => { pl[sd][i] = [cur[sd][j]]; }));
+  g.subs.forEach(x => {
+    const p = x.pos || cur[x.side][x.slot];
+    if (x.kind === 'POS') { const L = pl[x.side][x.who]; if (L && L[L.length - 1] !== p) L.push(p); }
+    else pl[x.side][x.who] = x.kind === 'PH' ? ['BE', ...(x.pos ? [x.pos] : [])] : x.kind === 'PR' ? ['CE', ...(x.pos ? [x.pos] : [])] : [p];
+    cur[x.side][x.slot] = p;
+  });
+  // El emergente o corredor emergente que se quedó en el juego juega la posición de su turno
+  g.subs.forEach(x => { if (x.kind !== 'PH' && x.kind !== 'PR') return; const L = pl[x.side][x.who]; if (!L || L.length !== 1 || s.lu[x.side][x.slot] !== x.who) return; if (ev.some((e, k) => k >= x.at && e.side !== x.side) || (!s.over && s.bk !== x.side)) L.push(s.pos[x.side][x.slot]); });
+  g.posTxt = { A: {}, H: {} }; ['A', 'H'].forEach(sd => Object.entries(pl[sd]).forEach(([i, L]) => { g.posTxt[sd][i] = L.join('-'); }));
   if (!s.over) g.now = { inn: s.inn, half: s.half, outs: s.outs, bases: s.bases.slice(), score: { ...s.score }, bat: s.bat, pit: s.pit };
   // Lanzamientos de cada jugada con su número dentro del juego de su pitcher
   const np = {};
@@ -442,25 +461,46 @@ function pzManBench(rec, side) {
   return ROSTERS_DEMO[rec[side]].bat.map((p, i) => i).filter(i => !used.has(i));
 }
 // Cambio en el lineup: entra who en el turno slot del equipo side. PH: por el bateador en turno; PR: por el corredor de esa base; DEF: cualquiera
-function pzManSub(rec, side, slot, who, kind) {
+function pzManSub(rec, side, slot, who, kind, pos) {
   const s = pzManNow(rec), out = s.lu[side][slot];
   if (!pzManBench(rec, side).includes(who) || out == null) return null;
   if (kind === 'PH' && (side !== s.bk || out !== s.bat)) return null;
   if (kind === 'PR' && (side !== s.bk || !s.bases.includes(out))) return null;
-  const x = { side, slot, who, out, at: rec.ev.length, kind };
-  (rec.subs = rec.subs || []).push(x); rec.v = (rec.v || 0) + 1;
+  const x = { side, slot, who, out, at: rec.ev.length, kind, ...(pos ? { pos } : {}) };
+  (rec.subs = rec.subs || []).push(x);
+  if (pos) pzManSwap(rec, s, side, slot, pos);
+  rec.v = (rec.v || 0) + 1;
+  return x;
+}
+// Si otro jugador ya estaba en esa posición, pasa a la que deja el que llega
+function pzManSwap(rec, s, side, slot, pos) {
+  const k = s.pos[side].indexOf(pos), old = s.pos[side][slot];
+  if (k >= 0 && k !== slot) rec.subs.push({ side, slot: k, who: s.lu[side][k], out: s.lu[side][k], at: rec.ev.length, kind: 'POS', pos: old, pair: true });
+}
+// Cambio de posición de un jugador que ya está en el juego
+function pzManPos(rec, side, slot, pos) {
+  const s = pzManNow(rec), who = s.lu[side][slot];
+  if (who == null || !pos || s.pos[side][slot] === pos) return null;
+  const x = { side, slot, who, out: who, at: rec.ev.length, kind: 'POS', pos };
+  (rec.subs = rec.subs || []).push(x); pzManSwap(rec, s, side, slot, pos); rec.v = (rec.v || 0) + 1;
   return x;
 }
 // Deshace el último cambio si todavía no hay jugadas después
 function pzManSubUndo(rec) {
   const L = rec.subs || [], x = L[L.length - 1]; if (!x || x.at !== rec.ev.length) return null;
-  L.pop(); rec.v = (rec.v || 0) + 1; return x;
+  while (L.length && L[L.length - 1].pair) L.pop(); // el intercambio de posición va junto con su cambio
+  const y = L.pop(); rec.v = (rec.v || 0) + 1; return y;
 }
 // Texto de un cambio en el lineup, para la lista de jugadas
 function pzSubTxt(g, x) {
   const R = ROSTERS_DEMO[g[x.side]].bat, a = pzShort(R[x.who].n), b = pzShort(R[x.out].n);
+  if (x.kind === 'POS') return `${a} pasa a ${x.pos}.`;
+  if (x.kind === 'DEF' && x.pos) return `Entra ${a} a ${x.pos} por ${b}, ${x.slot + 1}º en el orden.`;
   return x.kind === 'PH' ? `${a} batea de emergente por ${b}.` : x.kind === 'PR' ? `${a} entra a correr por ${b}.` : `Entra ${a} (${R[x.who].pos}) por ${b}, ${x.slot + 1}º en el orden.`;
 }
+// Posición en el juego (box score y hoja); en la simulación, la del roster
+function pzPosTxt(g, s, i) { return (g.posTxt && g.posTxt[s][i]) || ROSTERS_DEMO[g[s]].bat[i].pos; }
+const PZ_POSL = ['C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'DH'];
 // Lugar en el orden al bat (0 a 8) de un jugador, aunque haya entrado de sustituto o ya haya salido
 function pzSlotOf(g, s, i) {
   if (!g.slotNo) return g.lu[s].indexOf(i);
