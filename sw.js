@@ -1,7 +1,7 @@
 // Service worker: deja abrir la app sin señal en el campo.
 // La app (index.html, js/calc.js, íconos) se pide primero a la red para tener siempre la última versión y, si no hay señal, sale de la copia.
 // Las librerías (PDF) y tipografías se sirven de la copia. Los datos (/api/) nunca se guardan aquí: de eso se encarga la app.
-const CACHE = 'bs-app-v22', PHOTOS = 'bs-photos-v1';
+const CACHE = 'bs-app-v23', PHOTOS = 'bs-photos-v1';
 const SHELL = ['/', '/index.html', '/js/calc.js', '/js/posiciones.js', '/js/rosters.js', '/js/pizarra.js', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/img/torneo-mazatlan.png', ...['UL', 'MTY', 'JAL', 'MVA', 'TIJ', 'DL', 'AGS', 'SAL', 'CHI', 'DGO', 'MEX', 'YUC', 'PUE', 'TAB', 'OAX', 'LEO', 'CAM', 'VER', 'QR', 'QRO'].map(a => `/img/lmb/${a}.png`)];
 
 self.addEventListener('install', e => {

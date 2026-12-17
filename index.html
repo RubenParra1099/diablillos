@@ -1066,6 +1066,20 @@ body.live .record{display:none!important}
 .lv-fieldp{padding:12px}
 .lv-fsvg{display:block;width:100%;max-width:520px;margin:0 auto;height:auto;border-radius:6px}
 .lv-bag{fill:var(--paper);stroke:var(--line-strong);stroke-width:1.5}
+.lv-gc{border-radius:8px;background:#132016}
+.lv-gc .lv-bag{fill:#fff;stroke:#d9d2c4;stroke-width:1}
+.lv-gc .lv-bag.on{fill:#ffd23f;stroke:#b58a00}
+.lvt text{fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:3px;stroke-linejoin:round;font-family:var(--f-body)}
+.lvt .n{font-size:12.5px;font-weight:700}
+.lvt .s{font-size:10px;font-weight:600;opacity:.92}
+.lvt.mine text{fill:#ffd23f}
+.lvtile rect{fill:#3a76c4;stroke:#9cc3f2;stroke-width:1.2;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+.lvtile text{fill:#fff;font-family:var(--f-body)}
+.lvtile .n{font-size:11.5px;font-weight:700}
+.lvtile .s{font-size:9.5px;font-weight:600;opacity:.9}
+.lvtile.bat rect{fill:var(--accent);stroke:#fff}
+.lvtile.rival rect{fill:#3a76c4;stroke:#9cc3f2}
+.lvtile.mine rect{fill:#e3a72f;stroke:#8a5d00}.lvtile.mine text{fill:#2a1b00}
 .lv-bag.on{fill:#ffd23f;stroke:#b58a00}
 .lv-pin text{font-family:var(--f-body);font-size:11.5px;font-weight:600}
 .lv-pin.def rect{fill:var(--paper);stroke:var(--line-strong)} .lv-pin.def text{fill:var(--ink)}
@@ -3906,25 +3920,54 @@ function liveMoment(s) {
   return best && s.plays.length - best.k <= 8 ? best : null;
 }
 // Campo: posiciones de la defensiva y bases (viewBox 340 × 260)
-const LV_POS = { P: [170, 170], C: [170, 250], '1B': [266, 168], '2B': [222, 110], SS: [118, 110], '3B': [74, 168], LF: [62, 62], CF: [170, 30], RF: [278, 62], '4J': [232, 42] };
-const LV_BASE = [[236, 148], [170, 82], [104, 148]];
-function lvPill(x, y, txt, cls) {
-  const w = Math.max(30, String(txt).length * 6.7 + 16), cx = Math.min(340 - w / 2 - 2, Math.max(w / 2 + 2, x));
-  return `<g class="lv-pin ${cls || ''}"><rect x="${(cx - w / 2).toFixed(1)}" y="${y - 10}" width="${w.toFixed(1)}" height="20" rx="10"/><text x="${cx.toFixed(1)}" y="${y + 4}" text-anchor="middle">${esc(txt)}</text></g>`;
+// Campo del juego en vivo (transmisión de la pizarra, multipantalla y juego en vivo del equipo): visto desde atrás de home,
+// pasto con franjas de podado, cuadro de tierra, líneas de foul, cada fildeador con su nombre y número en su posición,
+// los corredores como fichas en su base y el bateador junto a home. Coordenadas del viewBox 400×358.
+const LV_POS = { P: [200, 208], C: [200, 341], '1B': [312, 214], '2B': [256, 150], SS: [144, 150], '3B': [88, 214], LF: [84, 104], CF: [200, 58], RF: [316, 104], '4J': [262, 74] };
+const LV_BASE = [[274, 238], [200, 164], [126, 238]], LV_HOME = [200, 312];
+let lvSeq = 0;
+// Fildeador: nombre arriba y posición y número abajo, en blanco con sombra (como en las apps de anotación)
+function lvTag(x, y, name, sub, cls) {
+  const cx = Math.min(372, Math.max(28, x));
+  return `<g class="lvt ${cls || ''}"><text x="${cx}" y="${y}" text-anchor="middle" class="n">${esc(name)}</text>${sub ? `<text x="${cx}" y="${y + 12}" text-anchor="middle" class="s">${esc(sub)}</text>` : ''}</g>`;
 }
+// Ficha de un corredor o del bateador
+function lvTile(x, y, txt, sub, cls) {
+  const w = Math.max(46, Math.max(String(txt).length * 6.4, String(sub || '').length * 5.6) + 14), h = sub ? 30 : 20, cx = Math.min(398 - w / 2, Math.max(w / 2 + 2, x));
+  return `<g class="lvtile ${cls || ''}"><rect x="${(cx - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="5"/>
+    <text x="${cx.toFixed(1)}" y="${(sub ? y - 2 : y + 4).toFixed(1)}" text-anchor="middle" class="n">${esc(txt)}</text>${sub ? `<text x="${cx.toFixed(1)}" y="${(y + 10).toFixed(1)}" text-anchor="middle" class="s">${esc(sub)}</text>` : ''}</g>`;
+}
+// Separa "#12 Nombre" en nombre y número
+const lvSplit = t => { const m = String(t || '').match(/^#(\S+)\s+(.*)$/); return m ? [m[2], '#' + m[1]] : [String(t || ''), '']; };
 function lvField(s, mine) {
-  const parts = [], us = s.side === 'us';
-  if (!us) (s.lineup || []).forEach(p => { const xy = LV_POS[p.pos]; if (xy) { const me = lvLabel(p) === mine; parts.push(lvPill(xy[0], xy[1], `${me ? '★ ' : ''}${p.pos} ${p.name}`, me ? 'mine' : 'def')); } });
-  if (!us && s.pitcher && !(s.lineup || []).some(p => p.pos === 'P')) parts.push(lvPill(LV_POS.P[0], LV_POS.P[1], 'P ' + s.pitcher.name, 'def'));
-  s.bases.forEach((r, i) => { if (r) { const [x, y] = LV_BASE[i], me = r === mine; parts.push(lvPill(x, y - 20, (me ? '★ ' : '') + r, us ? (me ? 'mine' : 'run') : 'rival')); } });
-  if (s.batter) { const me = lvLabel(s.batter) === mine && us; parts.push(lvPill(us ? 170 : 252, us ? 238 : 226, `${me ? '★ ' : ''}Al bat · ${lvLabel(s.batter)}`, me ? 'mine' : us ? 'bat' : 'rival')); }
-  else if (!us) parts.push(lvPill(252, 226, 'Batea ' + s.opp, 'rival'));
-  const base = ([x, y], on) => `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" transform="rotate(45 ${x} ${y})" class="lv-bag${on ? ' on' : ''}"/>`;
-  return `<svg class="lv-fsvg" viewBox="0 0 340 260" role="img" aria-label="${us ? 'Corredores en base' : 'Nuestra defensiva'}">
-    <rect width="340" height="260" fill="var(--grass-2)"/><path d="M170 258 L8 96 A229 229 0 0 1 332 96 Z" fill="var(--grass)"/>
-    <path d="M170 226 L96 148 L170 74 L244 148 Z" fill="var(--dirt)"/><path d="M170 208 L114 148 L170 92 L226 148 Z" fill="var(--grass)"/>
-    <circle cx="170" cy="150" r="9" fill="var(--dirt)"/>${LV_BASE.map((b, i) => base(b, s.bases[i])).join('')}
-    <path d="M164 210 h12 v5 l-6 5 l-6 -5 Z" fill="var(--paper)" stroke="var(--line-strong)"/>${parts.join('')}</svg>`;
+  const us = s.side === 'us', id = 'lvf' + (++lvSeq), parts = [], [hx, hy] = LV_HOME;
+  if (!us) (s.lineup || []).forEach(p => { const xy = LV_POS[p.pos]; if (!xy) return; const me = lvLabel(p) === mine; parts.push(lvTag(xy[0], xy[1], (me ? '★ ' : '') + p.name, p.pos + (p.n !== '' && p.n != null ? ' · #' + p.n : ''), me ? 'mine' : '')); });
+  if (!us && s.pitcher && !(s.lineup || []).some(p => p.pos === 'P')) parts.push(lvTag(LV_POS.P[0], LV_POS.P[1], s.pitcher.name, 'P' + (s.pitcher.n ? ' · #' + s.pitcher.n : ''), ''));
+  s.bases.forEach((r, i) => { if (!r) return; const [x, y] = LV_BASE[i], me = r === mine, [n, k] = lvSplit(r); parts.push(lvTile(x, y + (i === 1 ? -4 : 6), (me ? '★ ' : '') + n, k, us ? (me ? 'mine' : 'run') : 'rival')); });
+  if (s.batter) { const me = lvLabel(s.batter) === mine && us; parts.push(lvTile(hx + 58, hy - 4, (me ? '★ ' : '') + s.batter.name, 'Al bat' + (s.batter.n ? ' · #' + s.batter.n : ''), me ? 'mine' : us ? 'bat' : 'rival')); }
+  else if (!us) parts.push(lvTile(hx + 58, hy - 4, 'Batea ' + s.opp, '', 'rival'));
+  const pt = (d, r) => [hx + r * Math.sin(d * Math.PI / 180), hy - r * Math.cos(d * Math.PI / 180)];
+  const [lx, ly] = pt(-45, 292), [rx, ry] = pt(45, 292), [wlx, wly] = pt(-45, 278), [wrx, wry] = pt(45, 278);
+  const [b1x, b1y] = LV_BASE[0], [b2x, b2y] = LV_BASE[1], [b3x, b3y] = LV_BASE[2], mx = 200, my = 240;
+  const bag = ([x, y], on) => `<rect x="${x - 6}" y="${y - 6}" width="12" height="12" transform="rotate(45 ${x} ${y})" class="lv-bag${on ? ' on' : ''}"/>`;
+  return `<svg class="lv-fsvg lv-gc" viewBox="0 0 400 358" role="img" aria-label="${us ? 'Corredores en base' : 'Defensiva en el campo'}">
+    <defs>
+      <pattern id="${id}g" width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="rotate(45 200 312)"><rect width="34" height="34" fill="#3e8a37"/><rect width="17" height="17" fill="#357a30"/><rect x="17" y="17" width="17" height="17" fill="#357a30"/></pattern>
+      <pattern id="${id}i" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45 200 312)"><rect width="18" height="18" fill="#3e8a37"/><rect width="9" height="18" fill="#357a30"/></pattern>
+      <clipPath id="${id}c"><path d="M${hx} ${hy} L${lx.toFixed(1)} ${ly.toFixed(1)} A292 292 0 0 1 ${rx.toFixed(1)} ${ry.toFixed(1)} Z"/></clipPath>
+    </defs>
+    <rect width="400" height="358" fill="#132016"/>
+    <path d="M${hx} ${hy} L${lx.toFixed(1)} ${ly.toFixed(1)} A292 292 0 0 1 ${rx.toFixed(1)} ${ry.toFixed(1)} Z" fill="url(#${id}g)"/>
+    <g clip-path="url(#${id}c)"><path d="M${wlx.toFixed(1)} ${wly.toFixed(1)} A278 278 0 0 1 ${wrx.toFixed(1)} ${wry.toFixed(1)}" fill="none" stroke="#b98a55" stroke-width="12"/>
+      <circle cx="${mx}" cy="${my}" r="118" fill="#c99863"/></g>
+    <path d="M${hx} ${hy - 14} L${b1x - 9} ${b1y + 2} L${b2x} ${b2y + 13} L${b3x + 9} ${b3y + 2} Z" fill="url(#${id}i)"/>
+    <circle cx="${hx}" cy="${hy}" r="27" fill="#c99863"/>
+    ${LV_BASE.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="11" fill="#c99863"/>`).join('')}
+    <circle cx="${mx}" cy="${my}" r="15" fill="#c99863" stroke="#b07f4c" stroke-width="1"/><rect x="${mx - 6}" y="${my - 1.5}" width="12" height="3" fill="#fff"/>
+    <path d="M${hx} ${hy} L${lx.toFixed(1)} ${ly.toFixed(1)} M${hx} ${hy} L${rx.toFixed(1)} ${ry.toFixed(1)}" stroke="#fff" stroke-width="2" opacity=".9"/>
+    <path d="M${hx - 21} ${hy - 9} h12 v20 h-12 Z M${hx + 9} ${hy - 9} h12 v20 h-12 Z" fill="none" stroke="#fff" stroke-width="1.3" opacity=".85"/>
+    <path d="M${hx - 6} ${hy - 5} h12 v5 l-6 5 l-6 -5 Z" fill="#fff"/>
+    ${LV_BASE.map((p, i) => bag(p, s.bases[i])).join('')}${parts.join('')}</svg>`;
 }
 function renderLive() {
   const j = liveData, s = j.snap, host = $('#liveBody');
@@ -6851,9 +6894,9 @@ function pzRenderGame() {
   let field = '', bat = '';
   if (!fin) {
     const bk = c.half === 'top' ? 'A' : 'H', fk = bk === 'A' ? 'H' : 'A', run = i => i == null ? null : pzShort(pzPlayer(g[bk], 'b', i).n);
-    const lineup = g.lu[fk].map(i => { const p = pzPlayer(g[fk], 'b', i); return { pos: p.pos, name: pzShort(p.n), n: '' }; });
-    const b = pzPlayer(g[bk], 'b', c.bat), p = pzPlayer(g[fk], 'p', c.pit);
-    field = `<section class="panel lv-fieldp"><div class="ph"><h2>${esc(nm(fk))} a la defensiva</h2></div>${lvField({ side: 'them', lineup, pitcher: { name: pzShort(p.n), n: '' }, bases: c.bases.map(run), batter: { name: pzShort(b.n), n: '' }, opp: nm(bk) }, '')}</section>`;
+    const lineup = g.lu[fk].map(i => { const p = pzPlayer(g[fk], 'b', i); return { pos: p.pos, name: pzShort(p.n), n: p.num }; });
+    const b = pzPlayer(g[bk], 'b', c.bat), p = pzPlayer(g[fk], 'p', c.pit), runN = i => i == null ? null : `#${pzPlayer(g[bk], 'b', i).num} ${run(i)}`;
+    field = `<section class="panel lv-fieldp"><div class="ph"><h2>${esc(nm(fk))} a la defensiva</h2></div>${lvField({ side: 'them', lineup, pitcher: { name: pzShort(p.n), n: p.num }, bases: c.bases.map(runN), batter: { name: pzShort(b.n), n: b.num }, opp: nm(bk) }, '')}</section>`;
     const bl = B[bk].bat.find(x => x.i === c.bat) || { ab: 0, h: 0, rbi: 0, res: [] }, d = derive({ ...b });
     const nxI = g.lu[bk][(g.lu[bk].indexOf(c.bat) + 1) % g.lu[bk].length], nx = pzPlayer(g[bk], 'b', nxI);
     const pl = B[fk].pit.find(x => x.i === c.pit) || { outs: 0, h: 0, r: 0, bb: 0, so: 0, np: 0 };
@@ -7186,7 +7229,7 @@ function pzRenderMulti() {
   $('#pzMulti').innerHTML = f.length ? f.map(k => {
     const st = pzState(k), g = st.g, L = pzLine(g, st.n), c = L.cur, T = { A: lpTeam(g.A), H: lpTeam(g.H) };
     const bk = c && (c.half === 'top' ? 'A' : 'H'), fk = bk === 'A' ? 'H' : 'A';
-    const fieldS = c ? lvField({ side: 'them', lineup: g.lu[fk].map(i => { const p = pzPlayer(g[fk], 'b', i); return { pos: p.pos, name: pzShort(p.n), n: '' }; }), pitcher: { name: pzShort(pzPlayer(g[fk], 'p', c.pit).n), n: '' }, bases: c.bases.map(i => i == null ? null : pzShort(pzPlayer(g[bk], 'b', i).n)), batter: { name: pzShort(pzPlayer(g[bk], 'b', c.bat).n), n: '' }, opp: '' }, '') : '';
+    const fieldS = c ? lvField({ side: 'them', lineup: g.lu[fk].map(i => { const p = pzPlayer(g[fk], 'b', i); return { pos: p.pos, name: pzShort(p.n), n: p.num }; }), pitcher: { name: pzShort(pzPlayer(g[fk], 'p', c.pit).n), n: pzPlayer(g[fk], 'p', c.pit).num }, bases: c.bases.map(i => i == null ? null : pzShort(pzPlayer(g[bk], 'b', i).n)), batter: { name: pzShort(pzPlayer(g[bk], 'b', c.bat).n), n: '' }, opp: '' }, '') : '';
     return `<section class="panel pz-mp" style="--c1:${T.H.c1};--c2:${T.H.c2}"><div class="pz-mph">${['A', 'H'].map(s => `<div class="pz-row${L.R[s] > L.R[s === 'A' ? 'H' : 'A'] ? ' lead' : ''}">${pzLogo(T[s])}<span class="nm">${esc(T[s].short)}</span><b>${L.R[s]}</b></div>`).join('')}
       <div class="pz-st">${c ? `<b>${pzInn(c)}</b>${pzDots(c.outs)}${pzBases(c.bases)}` : '<b>Final</b>'}</div></div>
       ${fieldS}${g.ev.slice(Math.max(0, st.n - 2), st.n).reverse().map(e => `<div class="pz-last${e.runs ? ' score' : ''}">${esc(e.txt)}</div>`).join('')}
