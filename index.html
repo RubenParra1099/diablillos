@@ -765,6 +765,54 @@ body.club header.board{--board:color-mix(in srgb,var(--c1) 80%,#000);--board-2:c
 table.pz-sheet td.slot{min-width:190px;padding:4px 8px}
 table.pz-sheet td.cell{width:58px;height:58px;padding:0}
 .pz-cell svg{display:block;width:56px;height:56px;margin:auto}
+button.pz-cell{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer;border-radius:4px}
+button.pz-cell:hover,button.pz-cell:focus-visible{background:var(--chip);outline:2px solid var(--accent);outline-offset:-2px}
+button.lv-play{width:100%;text-align:left;font:inherit;color:inherit;background:none;border-top:0;border-right:0;border-bottom:0;cursor:pointer}
+button.lv-play:hover{background:var(--chip)}
+.lv-play .pz-np{display:block;font:11px var(--f-mono);color:var(--muted);margin-top:2px}
+button.lv-chip{border-top:0;border-right:0;border-bottom:0;cursor:pointer}
+button.lv-chip:hover{outline:1px solid var(--accent)}
+/* Ventana del turno (simulación) */
+#pzPaDlg .k,.pa-sit .k{font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pa-who{display:flex;gap:12px;align-items:center;border-left:4px solid var(--c1);padding-left:10px}
+.pa-who h2{margin:0;font-size:22px}
+.pa-who .pz-ph{width:64px;height:64px}
+.pa-mine{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pa-mine .btn.on{border-color:var(--accent);color:var(--accent)}
+.pa-res{display:flex;gap:14px;align-items:center;background:var(--chip);border-radius:8px;padding:10px 12px}
+.pa-res p{margin:4px 0 6px}
+.pa-dia{flex:0 0 auto;width:84px;height:84px;background:var(--paper);border:1px solid var(--line);border-radius:6px}
+.pa-dia svg{width:84px;height:84px;display:block}
+.pa-big{font:700 24px var(--f-display);letter-spacing:.02em;text-transform:uppercase}
+.pa-big.hit{color:var(--accent)}
+.pa-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px}
+.pa-facts>div{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.pa-facts b{font:700 16px var(--f-mono)}
+.pa-pitch{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:14px;align-items:start}
+@media (max-width:520px){.pa-pitch{grid-template-columns:1fr}.pa-zw{max-width:220px;margin:0 auto}}
+.pa-pl{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.pa-pl li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:13.5px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.pa-pl li small{color:var(--muted);font-family:var(--f-mono)}
+.pa-pl li b{font-weight:600;font-size:13px}
+.pa-pl .cnt{min-width:26px;text-align:right}
+.pp{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font:700 11px var(--f-mono);color:#fff;font-style:normal}
+.pa-leg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--muted)}
+.pa-leg span{display:inline-flex;align-items:center;gap:4px}
+.pa-leg .pp{width:10px;height:10px}
+.pp-B{background:var(--r1b)} .pp-S{background:var(--rhr)} .pp-W{background:#7a1820} .pp-F{background:var(--r3b)} .pp-X{background:var(--r2b)} .pp-G{background:#8a4fbf}
+.pa-zone{width:100%;display:block;margin-top:4px}
+.pa-zone .z{fill:var(--chip);stroke:var(--ink);stroke-width:1.4}
+.pa-zone .zg line{stroke:var(--line-strong);stroke-width:.8;stroke-dasharray:3 3}
+.pa-zone .plate{fill:var(--paper);stroke:var(--line-strong)}
+.pa-zone g circle{stroke:var(--paper);stroke-width:1.5}
+.pa-zone g text{font:700 9.5px var(--f-mono);fill:#fff}
+.pa-zone .pp-B circle{fill:var(--r1b)} .pa-zone .pp-S circle{fill:var(--rhr)} .pa-zone .pp-W circle{fill:#7a1820} .pa-zone .pp-F circle{fill:var(--r3b)} .pa-zone .pp-X circle{fill:var(--r2b)} .pa-zone .pp-G circle{fill:#8a4fbf}
+.pa-zone .pp-B,.pa-zone .pp-S,.pa-zone .pp-W,.pa-zone .pp-F,.pa-zone .pp-X,.pa-zone .pp-G{background:none}
+.pa-fld{display:flex;flex-direction:column;gap:4px}
+.pa-fld .sc-svg{max-width:360px;margin:0 auto;width:100%}
+.pa-sits{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pa-sit{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.pa-sit .pz-bases{width:44px;height:36px}
 table.pz-sheet td.tot{font-family:var(--f-mono);font-size:12.5px;padding:0 6px;text-align:center}
 table.pz-sheet tfoot td{font-family:var(--f-mono);font-size:12px;text-align:center;background:var(--chip);padding:4px}
 table.pz-sheet tfoot td.ft{text-align:right;padding-right:10px;font-weight:600}
@@ -1528,6 +1576,7 @@ body.live .record{display:none!important}
 </div></dialog>
 <dialog id="playerDlg"><div class="dlg" id="playerBody"></div></dialog>
 <dialog id="lpDlg"><div class="dlg" id="lpBody"></div></dialog>
+<dialog id="pzPaDlg" class="narrow"><div class="dlg" id="pzPaBody"></div></dialog>
 <dialog id="ptDlg"><div class="dlg" id="ptDlgBody"></div></dialog>
 <dialog id="shareDlg" class="narrow"><div class="dlg" id="shareDlgBody"></div></dialog>
 <dialog id="conflictDlg" class="narrow"><div class="dlg" id="conflictBody"></div></dialog>
@@ -6489,13 +6538,13 @@ function pzRenderGame() {
     field = `<section class="panel lv-fieldp"><div class="ph"><h2>${esc(nm(fk))} a la defensiva</h2></div>${lvField({ side: 'them', lineup, pitcher: { name: pzShort(p.n), n: '' }, bases: c.bases.map(run), batter: { name: pzShort(b.n), n: '' }, opp: nm(bk) }, '')}</section>`;
     const bl = B[bk].bat.find(x => x.i === c.bat) || { ab: 0, h: 0, rbi: 0, res: [] }, d = derive({ ...b });
     const nxI = g.lu[bk][(g.lu[bk].indexOf(c.bat) + 1) % g.lu[bk].length], nx = pzPlayer(g[bk], 'b', nxI);
-    const pl = B[fk].pit.find(x => x.i === c.pit) || { outs: 0, h: 0, r: 0, bb: 0, so: 0 };
-    const chips = bl.res.length ? bl.res.map(r => `<span class="lv-chip ${LIVE_CLS[r] || ''}">${esc(LIVE_TXT[r] || r)}</span>`).join('') : '<span class="lv-chip empty">Primer turno del juego</span>';
+    const pl = B[fk].pit.find(x => x.i === c.pit) || { outs: 0, h: 0, r: 0, bb: 0, so: 0, np: 0 };
+    const chips = bl.res.length ? bl.res.map((r, j) => `<button type="button" class="lv-chip pz-pa ${LIVE_CLS[r] || ''}" data-pzpa="${bl.ev[j]}" title="Ver el turno">${esc(LIVE_TXT[r] || r)}</button>`).join('') : '<span class="lv-chip empty">Primer turno del juego</span>';
     bat = `<section class="panel"><div class="lv-batter"><button type="button" class="pz-phb" data-lp="${esc(g[bk])}|b|${c.bat}">${lpPhoto(b.mlb, 'pz-ph')}</button>
       <div><div class="lab">Al bat · ${esc(nm(bk))}</div><div class="lv-bname">${esc(b.n)}</div><div class="lv-meta">#${esc(b.num)} · ${esc(b.pos)} · Hoy ${bl.h} de ${bl.ab}${bl.rbi ? ` · ${bl.rbi} CI` : ''}</div></div>
       <div class="lv-sigue"><span>Sigue</span><b>${esc(pzShort(nx.n))}</b></div></div>
       <div class="lv-chips">${chips}</div><div class="lv-season">Temporada: <b>${fmtRate(d.avg)}</b> AVG · <b>${b.hr}</b> HR · <b>${fmtRate(d.ops)}</b> OPS</div>
-      <div class="pz-vs"><button type="button" class="pz-phb" data-lp="${esc(g[fk])}|p|${c.pit}">${lpPhoto(p.mlb, 'sm')}</button><div><div class="lab">Lanza · ${esc(nm(fk))}</div><b>${esc(p.n)}</b> · hoy ${outsToIp(pl.outs)} IP, ${pl.h} H, ${pl.r} C, ${pl.so} K · temporada ${(p.er * 27 / p.outs).toFixed(2)} ERA</div></div></section>`;
+      <div class="pz-vs"><button type="button" class="pz-phb" data-lp="${esc(g[fk])}|p|${c.pit}">${lpPhoto(p.mlb, 'sm')}</button><div><div class="lab">Lanza · ${esc(nm(fk))}</div><b>${esc(p.n)}</b> · hoy ${outsToIp(pl.outs)} IP, ${pl.h} H, ${pl.r} C, ${pl.so} K, ${pl.np || 0} lanzamientos · temporada ${(p.er * 27 / p.outs).toFixed(2)} ERA</div></div></section>`;
   }
   // Marcador por entrada
   const inns = L.L.A.length;
@@ -6503,7 +6552,7 @@ function pzRenderGame() {
   // Jugadas por media entrada, la más reciente arriba
   const groups = [];
   g.ev.slice(0, st.n).forEach(e => { const key = e.pre.inn + e.pre.half; let gr = groups[groups.length - 1]; if (!gr || gr.key !== key) groups.push(gr = { key, e, items: [] }); gr.items.push(e); });
-  const plays = groups.length ? groups.reverse().map(gr => `<div><div class="lv-ihead"><span>${gr.e.pre.half === 'top' ? 'Alta' : 'Baja'} ${gr.e.pre.inn}ª</span><b>Batea ${esc(nm(gr.e.side))}</b></div>${gr.items.slice().reverse().map(e => `<div class="lv-play${e.runs ? ' score' : ''}${e.side === 'A' ? ' them' : ''}"><span class="lv-pn">${e.outs > e.pre.outs ? e.outs + 'º out' : ''}</span><div>${esc(e.txt)}</div><span class="lv-runs">${e.runs ? '+' + e.runs : ''}</span></div>`).join('')}</div>`).join('')
+  const plays = groups.length ? groups.reverse().map(gr => `<div><div class="lv-ihead"><span>${gr.e.pre.half === 'top' ? 'Alta' : 'Baja'} ${gr.e.pre.inn}ª</span><b>Batea ${esc(nm(gr.e.side))}</b></div>${gr.items.slice().reverse().map(e => { const ix = g.ev.indexOf(e), pa = !['SB', 'CS'].includes(e.res); return `<${pa ? `button type="button" data-pzpa="${ix}" title="Ver el turno"` : 'div'} class="lv-play${pa ? ' pz-pa' : ''}${e.runs ? ' score' : ''}${e.side === 'A' ? ' them' : ''}"><span class="lv-pn">${e.outs > e.pre.outs ? e.outs + 'º out' : ''}</span><div>${esc(e.txt)}${pa ? `<small class="pz-np">${pzPitches(g)[ix].list.length} lanz. · cuenta ${pzCount(g, ix)}</small>` : ''}</div><span class="lv-runs">${e.runs ? '+' + e.runs : ''}</span></${pa ? 'button' : 'div'}>`; }).join('')}</div>`).join('')
     : '<div class="empty">Por jugarse la primera bola.</div>';
   const tabs = `<div class="lv-seg pz-tabs" role="tablist" aria-label="Vista del juego"><button role="tab" data-pztab="live" aria-pressed="${pzTab !== 'box'}">En vivo</button><button role="tab" data-pztab="box" aria-pressed="${pzTab === 'box'}">Box score</button></div>`;
   const main = pzTab === 'box' ? pzBoxHTML(k, st, L, line)
@@ -6514,20 +6563,77 @@ function pzRenderGame() {
   if ($('#pzPdfSheet')) $('#pzPdfSheet').onclick = () => pzPdfSheet(k);
 }
 // Pestaña Box score: el resumen del juego y la hoja de anotación de los dos equipos, como la que llena el coach en la app
+// Cuenta final del turno (bolas-strikes antes del último lanzamiento si fue en juego)
+function pzCount(g, ix) { const L = pzPitches(g)[ix].list, q = L[L.length - 1]; return `${Math.min(q.b, 3)}-${Math.min(q.s, 2)}`; }
+// Ventana del turno (simulación): cómo se comportó cada turno, lanzamiento por lanzamiento, como en la ventana del turno de un juego real
+let pzPa = null;
+const PZ_PT = { B: 'Bola', S: 'Strike cantado', W: 'Strike tirándole', F: 'Foul', X: 'En juego', G: 'Golpe' };
+const pzResBig = e => ({ H1: 'Sencillo', H2: 'Doble', H3: 'Triple', HR: e.runs === 4 ? '¡Grand slam!' : '¡Jonrón!', BB: 'Base por bolas', BG: 'Golpeado por lanzamiento', E: 'Embasado por error', K: 'Ponche tirándole', KC: 'Ponche cantado', O: 'Out', DP: 'Doble play', FS: 'Fly de sacrificio' })[e.res] || e.res;
+function pzPaOpen(idx) {
+  const st = pzState(pzK(pzCur)); if (!pzPitches(st.g)[idx] || idx >= st.n) return;
+  pzPa = { g: st.g, n: st.n, idx }; pzPaRender();
+  if (!$('#pzPaDlg').open) $('#pzPaDlg').showModal();
+  $('#pzPaBody').scrollTop = 0;
+}
+function pzPaRender() {
+  const { g, n, idx } = pzPa, e = g.ev[idx], pcAll = pzPitches(g), pc = pcAll[idx], bk = e.side, fk = bk === 'A' ? 'H' : 'A';
+  const T = { A: lpTeam(g.A), H: lpTeam(g.H) }, nm = s => T[s].short || T[s].name, b = pzPlayer(g[bk], 'b', e.who), p = pzPlayer(g[fk], 'p', e.pre.pit);
+  const si = g.lu[bk].indexOf(e.who), out = e.outs > e.pre.outs ? e.outs : 0, reach = pzReach(g, idx, n);
+  const pa = { res: e.res, play: e.play || '', out, rbi: e.rbi, reach, sb: 0, cs: false };
+  const pas = []; for (let k = 0; k < n; k++) if (pcAll[k]) pas.push(k);
+  const at = pas.indexOf(idx), prev = pas[at - 1], next = pas[at + 1];
+  const mine = pas.filter(k => g.ev[k].side === bk && g.ev[k].who === e.who);
+  // Antes y después del turno: outs, corredores y marcador
+  const nx = g.ev[idx + 1], same = nx && nx.pre.inn === e.pre.inn && nx.pre.half === e.pre.half;
+  const run = i => i == null ? '' : pzShort(pzPlayer(g[bk], 'b', i).n);
+  const sit = (lab, outs, bases, sc, note) => `<div class="pa-sit"><span class="k">${lab}</span><div class="row" style="gap:10px;align-items:center">${bases ? pzBases(bases) : ''}<span class="lv-dots" aria-label="${outs} outs">${[0, 1, 2].map(i => `<i class="${i < outs ? 'on' : ''}"></i>`).join('')}</span><b>${outs} out${outs === 1 ? '' : 's'}</b></div>
+    <span class="sub">${esc(nm('A'))} ${sc.A} · ${esc(nm('H'))} ${sc.H}</span>${bases && bases.some(x => x != null) ? `<span class="sub">${bases.map((r, i) => r != null ? `${i + 1}ª ${esc(run(r))}` : '').filter(Boolean).join(' · ')}</span>` : ''}${note ? `<span class="sub">${note}</span>` : ''}</div>`;
+  const endNote = e.outs >= 3 ? 'Se acaba la entrada' : !nx ? 'Termina el juego' : '';
+  const before = sit('Antes', e.pre.outs, e.pre.bases, e.pre.score), after = sit('Después', Math.min(3, e.outs), same ? nx.pre.bases : null, e.score, endNote);
+  // Zona de strike vista por el umpire, con cada lanzamiento numerado
+  const zx = x => (80 + Math.max(-1.9, Math.min(1.9, x)) * 34).toFixed(1), zy = y => (92 - Math.max(-1.75, Math.min(1.75, y)) * 44).toFixed(1);
+  const grid = [1, 2].map(i => `<line x1="${46 + i * 68 / 3}" y1="48" x2="${46 + i * 68 / 3}" y2="136"/><line x1="46" y1="${48 + i * 88 / 3}" x2="114" y2="${48 + i * 88 / 3}"/>`).join('');
+  const zone = `<svg class="pa-zone" viewBox="0 0 160 190" role="img" aria-label="Zona de strike con ${pc.list.length} lanzamientos"><rect x="46" y="48" width="68" height="88" class="z"/><g class="zg">${grid}</g>
+    <path d="M62 172 h36 l-4 8 h-28 Z" class="plate"/>${pc.list.map((q, j) => `<g class="pp-${q.t}"><circle cx="${zx(q.x)}" cy="${zy(q.y)}" r="8.5"/><text x="${zx(q.x)}" y="${(+zy(q.y) + 3.4).toFixed(1)}" text-anchor="middle">${j + 1}</text></g>`).join('')}</svg>`;
+  const last = pc.list.length - 1, lastLab = e.res === 'BB' ? 'Bola 4' : e.res === 'K' ? 'Ponche tirándole' : e.res === 'KC' ? 'Ponche cantado' : e.res === 'BG' ? 'Golpe' : 'En juego · ' + pzResBig(e).replace(/[¡!]/g, '');
+  const plist = `<ol class="pa-pl">${pc.list.map((q, j) => `<li><i class="pp pp-${q.t}">${j + 1}</i><span>${esc(q.ty)} <small>${q.mph} mph</small></span><b>${j === last ? esc(lastLab) : PZ_PT[q.t]}</b><small class="cnt">${j === last && q.t === 'X' ? '' : `${Math.min(q.b, 3)}-${Math.min(q.s, 2)}`}</small></li>`).join('')}</ol>`;
+  // Dónde cayó la bola (aproximado por la jugada, como en el mapa de batazos)
+  let field = '';
+  if (!NO_BIP.includes(e.res)) {
+    const pt = sprayPoint(pa, g.A + g.H + idx);
+    if (pt) { const [x, y] = scPt(pt.a, pt.d), [lab, col, kind] = SC_RES[pt.cat]; field = `<div class="pa-fld"><span class="k">Dónde cayó la bola · ${esc(lab)}${pa.play ? ' · jugada ' + esc(pa.play) : ''}</span>${scField(`<g class="sc-tr" aria-hidden="true">${scTrailPath({ a: pt.a, d: pt.d, cat: pt.cat, play: pa.play }, b.bats, col, 0)}</g><circle cx="${x}" cy="${y}" r="16" fill="var(--accent)" fill-opacity=".18"/>${scShape(kind, x, y, 7, col)}`, 'Dónde cayó la bola')}</div>`; }
+  }
+  const sc = e.sc.map(i => pzShort(pzPlayer(g[bk], 'b', i).n));
+  const facts = [['Resultado', e.res], ['Jugada', pa.play || '—'], ['Llegó hasta', ['—', '1ª', '2ª', '3ª', 'Anotó'][reach]], ['Out número', out || '—'], ['CI', e.rbi || '—'], ['Lanzamientos', pc.list.length]];
+  $('#pzPaBody').innerHTML = `<div class="row spread"><span class="sub">${e.pre.half === 'top' ? 'Alta' : 'Baja'} ${e.pre.inn}ª · ${esc(T[bk].name)} al bat · Turno ${si + 1} · simulación</span><button type="button" class="btn sm" id="pzPaClose">Cerrar</button></div>
+    <div class="pa-who" style="--c1:${T[bk].c1}"><button type="button" class="pz-phb" data-lp="${esc(g[bk])}|b|${e.who}">${lpPhoto(b.mlb, 'pz-ph')}</button><div style="min-width:0"><h2>${esc(b.n)}</h2><div class="sub">#${esc(b.num)} · ${esc(b.pos)} · batea ${b.bats === 'Z' ? 'zurdo' : 'derecho'}</div>
+      <div class="sub">vs <button type="button" class="lp-open" data-lp="${esc(g[fk])}|p|${e.pre.pit}">${esc(p.n)}</button> (${esc(nm(fk))}, lanza ${p.thr === 'Z' ? 'zurdo' : 'derecho'}) · lanzamientos ${pc.from} a ${pc.to} de su juego</div></div></div>
+    ${mine.length > 1 ? `<div class="pa-tabs pa-mine"><span class="sub">Sus turnos hoy</span>${mine.map(k => `<button type="button" class="btn sm${k === idx ? ' on' : ''}" data-pzpa="${k}">${g.ev[k].pre.inn}ª · ${esc(g.ev[k].res)}</button>`).join('')}</div>` : ''}
+    <div class="pa-res"><div class="pa-dia">${diamondSVG(pa)}</div><div style="min-width:0"><div class="pa-big${RES[e.res] && RES[e.res].hit ? ' hit' : ''}">${esc(pzResBig(e))}</div><p>${esc(e.txt)}</p>${sc.length ? `<span class="chip w">${sc.length === 1 ? 'Anotó' : 'Anotaron'} ${esc(pzList(sc))}</span>` : ''}</div></div>
+    <div class="pa-facts">${facts.map(([k, v]) => `<div><span class="k">${k}</span><b>${esc(String(v))}</b></div>`).join('')}</div>
+    <div class="pa-pitch"><div><span class="k">Secuencia de lanzamientos</span>${plist}</div><div class="pa-zw"><span class="k">Zona de strike · vista del umpire</span>${zone}<div class="pa-leg">${['B', 'S', 'W', 'F', 'X'].map(t => `<span><i class="pp pp-${t}"></i>${PZ_PT[t]}</span>`).join('')}</div></div></div>
+    ${field}
+    <div class="pa-sits">${before}${after}</div>
+    <div class="row spread"><button type="button" class="btn sm" ${prev == null ? 'disabled' : `data-pzpa="${prev}"`}>◀ Turno anterior</button><button type="button" class="btn sm" ${next == null ? 'disabled' : `data-pzpa="${next}"`}>Siguiente turno ▶</button></div>`;
+  $('#pzPaClose').onclick = () => $('#pzPaDlg').close();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-pzpa]'); if (b && !b.disabled) pzPaOpen(+b.dataset.pzpa); });
+$('#pzPaDlg').addEventListener('click', e => { if (e.target === $('#pzPaDlg')) $('#pzPaDlg').close(); });
+
 function pzBoxHTML(k, st, L, line) {
   const g = st.g, B = pzBox(g, st.n), T = { A: lpTeam(g.A), H: lpTeam(g.H) }, dec = st.final ? pzDecisions(g) : { A: {}, H: {} };
   const P = (s, kind, i) => pzPlayer(g[s], kind, i), DEC = { G: 'Ganador', P: 'Perdedor', S: 'Salvamento' };
   const decTxt = st.final ? ['A', 'H'].flatMap(s => Object.entries(dec[s] || {}).map(([i, d]) => ({ d, t: `${DEC[d]}: ${pzShort(P(s, 'p', +i).n)} (${g[s]})` }))).sort((a, b) => 'GPS'.indexOf(a.d) - 'GPS'.indexOf(b.d)).map(x => x.t).join(' · ') : '';
   const bat = s => `<div class="scroll"><table><thead><tr><th class="l">${esc(T[s].short)} · bateo</th><th class="l">Pos</th><th>AB</th><th>C</th><th>H</th><th>2B</th><th>3B</th><th>HR</th><th>CI</th><th>BB</th><th>K</th><th>AVG</th></tr></thead><tbody>${B[s].bat.map(x => { const p = P(s, 'b', x.i); return `<tr><td class="l name"><button type="button" class="lp-open" data-lp="${esc(g[s])}|b|${x.i}">${esc(p.n)}</button></td><td class="l">${esc(p.pos)}</td>${[x.ab, x.r, x.h, x.d, x.t, x.hr, x.rbi, x.bb, x.so].map(v => `<td>${v}</td>`).join('')}<td>${fmtRate(derive({ ...p }).avg)}</td></tr>`; }).join('')}</tbody>
     <tfoot><tr class="tot"><td class="l">Totales</td><td></td>${['ab', 'r', 'h', 'd', 't', 'hr', 'rbi', 'bb', 'so'].map(f => `<td>${B[s].bat.reduce((a, x) => a + x[f], 0)}</td>`).join('')}<td></td></tr></tfoot></table></div>`;
-  const pit = s => `<div class="scroll"><table><thead><tr><th class="l">${esc(T[s].short)} · pitcheo</th><th>IP</th><th>H</th><th>C</th><th>CL</th><th>BB</th><th>K</th><th>HR</th><th>ERA</th></tr></thead><tbody>${B[s].pit.map(x => { const p = P(s, 'p', x.i), d = (dec[s] || {})[x.i]; return `<tr><td class="l name"><button type="button" class="lp-open" data-lp="${esc(g[s])}|p|${x.i}">${esc(p.n)}</button>${d ? ` <span class="chip">${d}</span>` : ''}</td><td>${outsToIp(x.outs)}</td><td>${x.h}</td><td>${x.r}</td><td>${x.r}</td><td>${x.bb}</td><td>${x.so}</td><td>${x.hr}</td><td>${(p.er * 27 / p.outs).toFixed(2)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const pit = s => `<div class="scroll"><table><thead><tr><th class="l">${esc(T[s].short)} · pitcheo</th><th>IP</th><th>H</th><th>C</th><th>CL</th><th>BB</th><th>K</th><th>HR</th><th>NP</th><th>ERA</th></tr></thead><tbody>${B[s].pit.map(x => { const p = P(s, 'p', x.i), d = (dec[s] || {})[x.i]; return `<tr><td class="l name"><button type="button" class="lp-open" data-lp="${esc(g[s])}|p|${x.i}">${esc(p.n)}</button>${d ? ` <span class="chip">${d}</span>` : ''}</td><td>${outsToIp(x.outs)}</td><td>${x.h}</td><td>${x.r}</td><td>${x.r}</td><td>${x.bb}</td><td>${x.so}</td><td>${x.hr}</td><td>${x.np}</td><td>${(p.er * 27 / p.outs).toFixed(2)}</td></tr>`; }).join('')}</tbody></table></div>`;
   // Hoja de anotación: una fila por bateador y una casilla por entrada con el rombo de cada turno
   const sheet = s => {
     const sh = pzSheet(g, st.n, s), inns = L.L.A.length, by = i => B[s].bat.find(x => x.i === i) || {};
     const rows = sh.slots.map((i, si) => { const p = P(s, 'b', i), b = by(i), pa = Object.keys(sh.cells).filter(c => c.startsWith(si + '_')).reduce((a, c) => a + sh.cells[c].length, 0);
-      return `<tr><td class="slotno">${si + 1}</td><td class="slot"><b>${esc(pzShort(p.n))}</b> <span class="sub">#${esc(p.num)} · ${esc(p.pos)}</span></td>${Array.from({ length: inns }, (_, j) => { const arr = sh.cells[si + '_' + (j + 1)] || []; return `<td class="cell"><div class="pz-cell" title="${esc(arr.map(x => x.res + (x.play ? ' ' + x.play : '')).join(' · '))}">${diamondSVG(arr[0], arr.length > 1 ? arr.length - 1 : 0)}</div></td>`; }).join('')}${[pa, b.r || 0, b.h || 0, b.rbi || 0, b.bb || 0, b.so || 0].map(v => `<td class="tot">${v}</td>`).join('')}</tr>`; }).join('');
+      return `<tr><td class="slotno">${si + 1}</td><td class="slot"><b>${esc(pzShort(p.n))}</b> <span class="sub">#${esc(p.num)} · ${esc(p.pos)}</span></td>${Array.from({ length: inns }, (_, j) => { const arr = sh.cells[si + '_' + (j + 1)] || []; return `<td class="cell">${arr.length ? `<button type="button" class="pz-cell" data-pzpa="${arr[0].ev}" title="${esc(arr.map(x => x.res + (x.play ? ' ' + x.play : '')).join(' · '))} · ver el turno" aria-label="${esc(pzShort(p.n))}, ${j + 1}ª entrada: ${esc(arr[0].res)}. Ver el turno">${diamondSVG(arr[0], arr.length > 1 ? arr.length - 1 : 0)}</button>` : `<div class="pz-cell">${diamondSVG(null)}</div>`}</td>`; }).join('')}${[pa, b.r || 0, b.h || 0, b.rbi || 0, b.bb || 0, b.so || 0].map(v => `<td class="tot">${v}</td>`).join('')}</tr>`; }).join('');
     const perInn = f => Array.from({ length: inns }, (_, j) => { const v = L.L[s][j]; return f === 'c' ? `<td>${v === '' ? '' : v}</td>` : `<td>${v === '' || v === 'X' ? '' : g.ev.slice(0, st.n).filter(e => e.side === s && e.pre.inn === j + 1 && ['H1', 'H2', 'H3', 'HR'].includes(e.res)).length}</td>`; }).join('');
-    return `<section class="panel pz-sheetp"><div class="ph"><h2>${esc(T[s].name)} al bat</h2><span class="sub">Hoja de anotación</span></div><div class="scroll"><table class="card pz-sheet"><thead><tr><th>#</th><th style="text-align:left;padding-left:8px">Nombre · Pos</th>${Array.from({ length: inns }, (_, j) => `<th class="inn">${j + 1}</th>`).join('')}<th>VB</th><th>C</th><th>H</th><th>CI</th><th>BB</th><th>K</th></tr></thead><tbody>${rows}</tbody>
+    return `<section class="panel pz-sheetp"><div class="ph"><h2>${esc(T[s].name)} al bat</h2><span class="sub">Hoja de anotación · toca un rombo para ver el turno</span></div><div class="scroll"><table class="card pz-sheet"><thead><tr><th>#</th><th style="text-align:left;padding-left:8px">Nombre · Pos</th>${Array.from({ length: inns }, (_, j) => `<th class="inn">${j + 1}</th>`).join('')}<th>VB</th><th>C</th><th>H</th><th>CI</th><th>BB</th><th>K</th></tr></thead><tbody>${rows}</tbody>
       <tfoot><tr><td colspan="2" class="ft">C · carreras</td>${perInn('c')}<td colspan="6"></td></tr><tr><td colspan="2" class="ft">H · hits</td>${perInn('h')}<td colspan="6"></td></tr></tfoot></table></div></section>`;
   };
   return `<div class="row spread"><div><h2 style="margin:0">Box score</h2><span class="sub">${st.final ? 'Final' : 'En vivo · ' + pzInn(L.cur) + ', ' + L.cur.outs + (L.cur.outs === 1 ? ' out' : ' outs')} · se actualiza con cada jugada</span></div><div class="row" style="gap:6px"><button type="button" class="btn sm" id="pzPdfSheet">Hoja de anotación oficial (PDF)</button><button type="button" class="btn sm primary" id="pzPdf">Box score (PDF)</button></div></div>

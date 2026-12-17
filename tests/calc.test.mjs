@@ -250,6 +250,25 @@ test('pizarra: la hoja de anotación y las decisiones cuadran con el juego', () 
   });
 });
 
+test('pizarra: los lanzamientos de cada turno cuadran con su resultado', () => {
+  const c = vm.createContext({});
+  vm.runInContext(['../js/calc.js', '../js/posiciones.js', '../js/rosters.js', '../js/pizarra.js'].map(f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join(';\n') + ';this.X = { pzSim, pzPitches, pzBox, PZ_GAMES };', c);
+  const X = c.X;
+  X.PZ_GAMES.forEach((m, k) => {
+    const g = X.pzSim(k, 1), pc = X.pzPitches(g);
+    assert.equal(JSON.stringify(X.pzPitches(X.pzSim(k, 1))), JSON.stringify(pc), 'siempre los mismos lanzamientos');
+    g.ev.forEach((e, i) => {
+      if (e.res === 'SB' || e.res === 'CS') { assert.equal(pc[i], null); return; }
+      const L = pc[i].list, f = L[L.length - 1];
+      assert.ok(L.slice(0, -1).every(q => q.b < 4 && q.s < 3 && q.t !== 'X' && q.t !== 'G'), `${m} jugada ${i}: la cuenta no se pasa antes del último`);
+      if (e.res === 'BB') assert.ok(f.t === 'B' && f.b === 4); else if (e.res === 'K' || e.res === 'KC') assert.ok(f.s === 3 && f.t === (e.res === 'K' ? 'W' : 'S'));
+      else if (e.res === 'BG') assert.equal(f.t, 'G'); else assert.equal(f.t, 'X');
+    });
+    const B = X.pzBox(g, g.ev.length);
+    ['A', 'H'].forEach(s => assert.equal(B[s].pit.reduce((a, p) => a + p.np, 0), pc.filter((p, i) => p && g.ev[i].side !== s).reduce((a, p) => a + p.list.length, 0), 'lanzamientos del box = los de la hoja'));
+  });
+});
+
 test('nocaut: 10 carreras desde la 4ª', () => {
   const rule = { runs: 10, after: 4 };
   assert.equal(C.mercyEnd([0, 0, 0], [4, 4, 4], rule), null, 'antes de la 4ª no aplica aunque haya 12 de diferencia');

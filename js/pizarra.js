@@ -139,15 +139,16 @@ function pzBox(g, n) {
   const out = {};
   ['A', 'H'].forEach(s => {
     const ab = g[s], bat = {}, pit = {};
-    g.lu[s].forEach(i => bat[i] = { i, ab: 0, r: 0, h: 0, d: 0, t: 0, rbi: 0, bb: 0, so: 0, hr: 0, res: [] });
-    g.ev.slice(0, n).forEach(e => {
+    g.lu[s].forEach(i => bat[i] = { i, ab: 0, r: 0, h: 0, d: 0, t: 0, rbi: 0, bb: 0, so: 0, hr: 0, res: [], ev: [] });
+    const pc = pzPitches(g);
+    g.ev.slice(0, n).forEach((e, k) => {
       if (e.side === s) {
         const b = bat[e.who]; if (!b) return;
-        if (!['SB', 'CS'].includes(e.res)) { b.res.push(e.res); if (!['BB', 'BG', 'FS'].includes(e.res)) b.ab++; if (['H1', 'H2', 'H3', 'HR'].includes(e.res)) b.h++; if (e.res === 'H2') b.d++; if (e.res === 'H3') b.t++; if (e.res === 'HR') b.hr++; if (e.res === 'BB') b.bb++; if (e.res === 'K' || e.res === 'KC') b.so++; b.rbi += e.rbi; }
+        if (!['SB', 'CS'].includes(e.res)) { b.res.push(e.res); b.ev.push(k); if (!['BB', 'BG', 'FS'].includes(e.res)) b.ab++; if (['H1', 'H2', 'H3', 'HR'].includes(e.res)) b.h++; if (e.res === 'H2') b.d++; if (e.res === 'H3') b.t++; if (e.res === 'HR') b.hr++; if (e.res === 'BB') b.bb++; if (e.res === 'K' || e.res === 'KC') b.so++; b.rbi += e.rbi; }
         e.sc.forEach(i => bat[i] && bat[i].r++);
       } else {
-        const p = pit[e.pre.pit] || (pit[e.pre.pit] = { i: e.pre.pit, outs: 0, h: 0, r: 0, bb: 0, so: 0, hr: 0, bf: 0 });
-        p.outs += e.outs - e.pre.outs; p.r += e.runs;
+        const p = pit[e.pre.pit] || (pit[e.pre.pit] = { i: e.pre.pit, outs: 0, h: 0, r: 0, bb: 0, so: 0, hr: 0, bf: 0, np: 0 });
+        p.outs += e.outs - e.pre.outs; p.r += e.runs; if (pc[k]) p.np += pc[k].list.length;
         if (!['SB', 'CS'].includes(e.res)) p.bf++;
         if (['H1', 'H2', 'H3', 'HR'].includes(e.res)) p.h++; if (e.res === 'HR') p.hr++; if (e.res === 'BB') p.bb++; if (e.res === 'K' || e.res === 'KC') p.so++;
       }
@@ -164,17 +165,58 @@ function pzSheet(g, n, s) {
     if (e.side !== s) return;
     if (e.res === 'SB' || e.res === 'CS') { const pa = last[e.who]; if (pa) { if (e.res === 'SB') pa.sb++; else { pa.cs = true; pa.out = e.outs; } } return; }
     const si = lu.indexOf(e.who), key = si + '_' + e.pre.inn;
-    const R0 = { H1: 1, H2: 2, H3: 3, HR: 4, BB: 1, BG: 1, E: 1 }[e.res] || 0;
-    const pa = { res: e.res, play: e.play || '', out: e.outs > e.pre.outs ? e.outs : 0, rbi: e.rbi, reach: R0, sb: 0, cs: false };
-    // Hasta dónde llegó: se sigue al corredor en las jugadas siguientes de la misma media entrada
-    for (let j = k + 1; j < ev.length && R0 > 0 && R0 < 4; j++) {
-      const f = ev[j]; if (f.pre.inn !== e.pre.inn || f.side !== s) break;
-      if (f.sc.includes(e.who)) { pa.reach = 4; break; }
-      const b = f.pre.bases.indexOf(e.who); if (b >= 0) pa.reach = Math.max(pa.reach, b + 1);
-    }
+    const pa = { ev: k, res: e.res, play: e.play || '', out: e.outs > e.pre.outs ? e.outs : 0, rbi: e.rbi, reach: pzReach(g, k, n), sb: 0, cs: false };
     (cells[key] = cells[key] || []).push(pa); last[e.who] = pa;
   });
   return { slots: lu, cells };
+}
+// Hasta dónde llegó el bateador de la jugada k: se sigue al corredor en las jugadas siguientes de la misma media entrada (hasta la n)
+function pzReach(g, k, n = g.ev.length) {
+  const e = g.ev[k], R0 = { H1: 1, H2: 2, H3: 3, HR: 4, BB: 1, BG: 1, E: 1 }[e.res] || 0; let reach = R0;
+  for (let j = k + 1; j < n && R0 > 0 && R0 < 4; j++) {
+    const f = g.ev[j]; if (f.pre.inn !== e.pre.inn || f.side !== e.side) break;
+    if (f.sc.includes(e.who)) return 4;
+    const b = f.pre.bases.indexOf(e.who); if (b >= 0) reach = Math.max(reach, b + 1);
+  }
+  return reach;
+}
+// Lanzamientos de cada turno (simulados y siempre los mismos para el mismo juego): tipo, velocidad, lugar en la zona y la cuenta.
+// t: B bola, S strike cantado, W strike tirándole, F foul, X en juego, G golpe. x, y: lugar visto por el umpire (±1 = orilla de la zona)
+const PZ_ARS = [['Recta', 91, 97], ['Sinker', 89, 94], ['Cutter', 86, 91], ['Slider', 82, 88], ['Cambio', 81, 87], ['Curva', 75, 81], ['Splitter', 83, 88]];
+const pzHash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+function pzArsenal(p) {
+  const r = pzRng(pzHash(p.n)), ids = [1, 2, 3, 4, 5, 6].sort(() => r() - .5).slice(0, 2 + Math.floor(r() * 2));
+  return [0, ...ids].map((i, j) => ({ ty: PZ_ARS[i][0], lo: PZ_ARS[i][1], hi: PZ_ARS[i][2], w: j ? .55 / ids.length : .45 }));
+}
+function pzPitches(g) {
+  if (g.pc) return g.pc;
+  const rnd = pzRng(pzHash(g.A + g.H + g.ev.length + ':' + g.final.A + '-' + g.final.H)), np = {};
+  const U = (a, b) => a + rnd() * (b - a), sg = () => rnd() < .5 ? -1 : 1;
+  const where = t => t === 'B' ? (rnd() < .5 ? [sg() * U(1.15, 1.75), U(-1.3, 1.3)] : [U(-1.2, 1.2), rnd() < .7 ? -U(1.15, 1.6) : U(1.15, 1.5)])
+    : t === 'S' ? [U(-.85, .85), U(-.85, .85)] : t === 'W' ? (rnd() < .45 ? [U(-1.3, 1.3), -U(.9, 1.5)] : [U(-1, 1), U(-1, 1)])
+    : t === 'F' ? [U(-1.1, 1.1), U(-1.1, 1.1)] : [U(-.95, .95), U(-.95, .95)];
+  g.pc = g.ev.map(e => {
+    if (e.res === 'SB' || e.res === 'CS') return null;
+    const fk = e.side === 'A' ? 'H' : 'A', p = ROSTERS_DEMO[g[fk]].pit[e.pre.pit], ars = pzArsenal(p), b = ROSTERS_DEMO[g[e.side]].bat[e.who];
+    const last = e.res === 'BB' ? 'B' : e.res === 'BG' ? 'G' : e.res === 'K' ? 'W' : e.res === 'KC' ? 'S' : 'X';
+    // Cuenta antes del último lanzamiento; con dos strikes puede haber fouls
+    const b0 = last === 'B' ? 3 : Math.min(3, Math.floor(rnd() * rnd() * 4.6)), s0 = last === 'W' || last === 'S' ? 2 : Math.min(2, Math.floor(rnd() * 3.2));
+    const seq = [...Array(b0).fill('B'), ...Array(s0).fill('K')].sort(() => rnd() - .5).map(t => t === 'B' ? 'B' : rnd() < .38 ? 'S' : rnd() < .5 ? 'W' : 'F');
+    if (s0 === 2) { let f = 0; while (f < 4 && rnd() < .3) f++; for (let j = 0; j < f; j++) seq.push('F'); }
+    seq.push(last);
+    const pre = np[e.pre.pit] || 0; let bb = 0, ss = 0;
+    const list = seq.map(t => {
+      const pick = rnd() * ars.reduce((a, x) => a + x.w, 0); let acc = 0, a = ars[0];
+      for (const x of ars) { acc += x.w; if (pick < acc) { a = x; break; } }
+      let [x, y] = where(t); if (t === 'G') { x = (b.bats === 'Z' ? 1 : -1) * U(1.6, 1.85); y = U(-.4, .9); }
+      if (t === 'B') bb++; else if (t === 'S' || t === 'W' || (t === 'F' && ss < 2)) ss++;
+      return { t, ty: a.ty, mph: Math.round(U(a.lo, a.hi) - (pre > 80 ? 1 : 0)), x: +x.toFixed(2), y: +y.toFixed(2), b: Math.min(bb, 4), s: Math.min(ss, 3) };
+    });
+    np[e.pre.pit] = pre + list.length;
+    return { list, from: pre + 1, to: pre + list.length };
+  });
+  Object.defineProperty(g, 'pc', { value: g.pc, enumerable: false });
+  return g.pc;
 }
 // Decisiones al final: ganador (el pitcher del equipo ganador cuando se fue arriba para no perder la ventaja; el abridor
 // necesita 5 entradas), perdedor (el que permitió esa carrera) y salvamento (el último relevista si entró ganando por 3 o menos)
