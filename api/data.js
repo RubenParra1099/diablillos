@@ -230,7 +230,17 @@ const publicMe = u => ({ id: u.id, email: u.email, name: u.name, isAdmin: u.isAd
 /* ---------- torneos: juegos oficiales entre dos equipos de la plataforma ---------- */
 // Un juego oficial lo captura su anotador asignado; al cerrarlo, cada equipo recibe su copia (de solo lectura para sus coaches)
 const TOUR_MODES = ['trad', 'chupon', 'mzt'];
-const pubTour = d => ({ name: (d && d.name) || 'Torneo', category: (d && d.category) || '', inns: Math.min(12, Math.max(1, Number(d && d.inns) || 9)), mode: TOUR_MODES.includes(d && d.mode) ? d.mode : 'trad', teams: Array.isArray(d && d.teams) ? d.teams : [] });
+const PITCH_RULES = ['off', 'age', 'fixed'];
+const intIn = (v, lo, hi, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : def; };
+// mercy: nocaut por diferencia de carreras desde una entrada · cont: orden al bat continuo · xr: corredor automático en 2ª en extras
+// pitch: topes de lanzamientos (off, por la edad de cada jugador o con una edad fija de la categoría) y descanso entre juegos del torneo
+function tourRules(r, inns) {
+  r = isObj(r) ? r : {};
+  const m = isObj(r.mercy) && Number(r.mercy.runs) > 0 ? { runs: intIn(r.mercy.runs, 1, 50, 10), after: intIn(r.mercy.after, 1, inns, Math.min(4, inns)) } : null;
+  const pm = isObj(r.pitch) && PITCH_RULES.includes(r.pitch.mode) ? r.pitch.mode : 'off';
+  return { mercy: m, cont: !!r.cont, xr: !!r.xr, pitch: { mode: pm, age: intIn(isObj(r.pitch) ? r.pitch.age : 12, 5, 25, 12) } };
+}
+const pubTour = d => { const inns = Math.min(12, Math.max(1, Number(d && d.inns) || 9)); return { name: (d && d.name) || 'Torneo', category: (d && d.category) || '', inns, mode: TOUR_MODES.includes(d && d.mode) ? d.mode : 'trad', teams: Array.isArray(d && d.teams) ? d.teams : [], rules: tourRules(d && d.rules, inns) }; };
 const offId = (gid, side) => gid + '_' + side; // id de la copia en los juegos de cada equipo (h local, a visitante)
 async function isOfficialGame(c, id) { const r = (await c.query("select data->'official' as o from bs_games where id = $1", [id])).rows[0]; return !!(r && r.o); }
 
@@ -510,7 +520,17 @@ export default async function handler(req, res) {
       if (op === 'tgameOpen') {
         const ro = await p.query(`select id, team_id, data, ${VER} as v from bs_roster where team_id = any($1)`, [[g.data.home, g.data.away]]);
         const rosters = { [g.data.home]: {}, [g.data.away]: {} }; ro.rows.forEach(r => { rosters[r.team_id][r.id] = slimPlayer(r.data, r.id, r.team_id, r.v); });
-        return send(res, 200, { game: { ...sum(g), draft: g.data.draft || null }, tour: { id: g.tour_id, ...tour }, teams: await teamInfo([g.data.home, g.data.away]), rosters });
+        const others = (await p.query('select id, data from bs_tgames where tour_id = $1 and id <> $2', [g.tour_id, g.id])).rows;
+        const pitchLog = [];
+        others.forEach(o => {
+          const d = o.data || {}, dr = isObj(d.draft) ? d.draft : {}, date = d.date || '';
+          if (!date || (g.data.date && date > g.data.date)) return;
+          [[d.home, dr.pit], [d.away, dr.opit]].forEach(([team, list]) => {
+            if (![g.data.home, g.data.away].includes(team) || !Array.isArray(list)) return;
+            list.forEach(x => { if (x && validId(x.pid)) pitchLog.push({ team, pid: x.pid, date, np: Math.max(0, Math.round(Number(x.np) || 0)), game: o.id }); });
+          });
+        });
+        return send(res, 200, { game: { ...sum(g), draft: g.data.draft || null }, tour: { id: g.tour_id, ...tour }, teams: await teamInfo([g.data.home, g.data.away]), rosters, pitchLog });
       }
       // Avance de la captura (también alimenta el marcador del torneo) y cierre con las copias para los dos equipos
       if (!isObj(b.draft)) fail(400, 'bad_request');
@@ -728,7 +748,8 @@ export default async function handler(req, res) {
         const ids = (Array.isArray(b.teams) ? b.teams : []).filter(validId);
         const teams = (await p.query('select id from bs_teams where id = any($1)', [ids])).rows.map(r => r.id);
         const prev = (await p.query('select data from bs_tours where id = $1', [id])).rows[0];
-        const data = { ...((prev && prev.data) || {}), name, category: String(b.category || '').trim().slice(0, 60), inns: Math.min(12, Math.max(1, Number(b.inns) || 9)), mode: TOUR_MODES.includes(b.mode) ? b.mode : 'trad', teams: ids.filter(x => teams.includes(x)) };
+        const inns = Math.min(12, Math.max(1, Number(b.inns) || 9));
+        const data = { ...((prev && prev.data) || {}), name, category: String(b.category || '').trim().slice(0, 60), inns, mode: TOUR_MODES.includes(b.mode) ? b.mode : 'trad', teams: ids.filter(x => teams.includes(x)), rules: tourRules(b.rules, inns) };
         await p.query('insert into bs_tours (id, data) values ($1, $2::jsonb) on conflict (id) do update set data = excluded.data', [id, JSON.stringify(data)]);
         return send(res, 200, { ok: true, id });
       }

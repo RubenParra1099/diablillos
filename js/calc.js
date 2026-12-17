@@ -24,6 +24,8 @@ const RES = {
   DP: { lab: 'Rodado de doble play', g: 'Out', ab: 1, out: 1 },
   FS: { lab: 'Fly de sacrificio', g: 'Out', sf: 1, out: 1 },
   TS: { lab: 'Toque de sacrificio', g: 'Out', sh: 1, out: 1 },
+  // Reglas de torneo: el corredor que se pone en 2ª al empezar cada entrada extra. No es turno al bat; si anota, cuenta su carrera
+  CA: { lab: 'Corredor automático en 2ª (entrada extra)', g: 'Especial', reach: 2, auto: 1 },
 };
 
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
@@ -42,6 +44,7 @@ const outsToIp = o => Math.floor(o / 3) + '.' + (o % 3);
 
 function applyPA(b, pa) {
   const R = RES[pa.res]; if (!R) return;
+  if (R.auto) { if (num(pa.reach) === 4) b.r++; b.sb += num(pa.sb); if (pa.cs) b.cs++; return; } // corredor automático: no es aparición al plato
   b.pa = (b.pa || 0) + 1;
   if (R.ab) b.ab++;
   if (R.hit) { b.h++; if (R.hit === 2) b.d++; if (R.hit === 3) b.t++; if (R.hit === 4) b.hr++; }
@@ -353,4 +356,22 @@ function standings(teams) {
   const rows = teams.map(t => ({ ...t, pct: t.w + t.l ? t.w / (t.w + t.l) : 0 })).sort((a, b) => b.pct - a.pct || b.w - a.w);
   const lead = rows[0];
   return rows.map((t, i) => ({ ...t, pos: i + 1, jv: lead ? ((lead.w - t.w) + (t.l - lead.l)) / 2 : 0 }));
+}
+
+// Nocaut (regla de piedad): el juego termina si al acabar una entrada, desde la entrada rule.after, un equipo gana por rule.runs o más.
+// También si el local ya gana por esa diferencia al terminar la alta (no hace falta su turno) o la alcanza en la baja.
+// away/home: carreras por entrada ('' = no se ha jugado). Devuelve { inn, half, lead: 'A' | 'H', diff } o null.
+function mercyEnd(away, home, rule) {
+  if (!rule || !(rule.runs > 0)) return null;
+  const n = Math.max(away.length, home.length); let a = 0, h = 0;
+  for (let i = 0; i < n; i++) {
+    const va = away[i], vh = home[i], played = v => v !== '' && v != null && v !== 'X';
+    if (!played(va)) return null;
+    a += num(va);
+    if (i + 1 >= rule.after && h - a >= rule.runs) return { inn: i + 1, half: 'top', lead: 'H', diff: h - a };
+    if (!played(vh)) return null;
+    h += num(vh);
+    if (i + 1 >= rule.after && Math.abs(h - a) >= rule.runs) return { inn: i + 1, half: 'bottom', lead: h > a ? 'H' : 'A', diff: Math.abs(h - a) };
+  }
+  return null;
 }

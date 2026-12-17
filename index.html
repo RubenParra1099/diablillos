@@ -802,6 +802,9 @@ table.pz-sheet tfoot td.ft{text-align:right;padding-right:10px;font-weight:600}
 .tr-form{border:1px solid var(--line-strong);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
 .tr-form h3{margin:0}
 .tr-pick{display:flex;flex-wrap:wrap;gap:6px 16px}
+.tr-rules{border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;margin:0}
+.tr-rules legend{font:600 11px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:0 4px}
+.off-pitch{display:block;margin-bottom:14px}
 .off-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px;border:1px solid var(--line-strong);border-left:4px solid #2fb866;border-radius:6px;padding:10px 14px;background:var(--bg)}
 body.off-cap #btnNewGame,body.off-cap #btnSave,body.off-cap #btnLive{display:none!important}
 .home-mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
@@ -1125,6 +1128,7 @@ body.live .record{display:none!important}
         <div class="pit-warn" id="pitWarn" hidden></div>
       </div>
       <div class="decision" id="decBox"></div></div>
+      <div class="pit-warn off-pitch" id="offPitch" hidden></div>
       <div id="opitWrap" hidden>
         <div class="row spread" style="margin-bottom:8px"><h3 id="opitTitle">Lanzadores del visitante</h3><button class="btn sm" id="btnAddOpit" type="button">+ Lanzador</button></div>
         <div class="scroll"><table class="mini" id="opitTbl"></table></div>
@@ -2297,7 +2301,8 @@ $('#gTb').addEventListener('change', e => { draft.tbw = e.target.value; renderCh
 $('#gTbK').addEventListener('change', e => { draft.tbk = e.target.value; renderChecks(); });
 $('#gBpi').addEventListener('change', e => { draft.bpi = Math.max(1, Math.min(15, num(e.target.value) || 10)); e.target.value = draft.bpi; renderSheet(); });
 $('#gInns').addEventListener('change', e => {
-  const n = Math.max(1, Math.min(isKid() ? CH_MAX : 15, num(e.target.value) || (isMz() ? MZT.inns : isCh() ? CH_INNS : 9))); draft.inns = n; e.target.value = n;
+  const n = Math.max(offOn() ? OFF.tour.inns : 1, Math.min(isKid() ? CH_MAX : 15, num(e.target.value) || (isMz() ? MZT.inns : isCh() ? CH_INNS : 9))); draft.inns = n; e.target.value = n;
+  if (offOn() && n > OFF.tour.inns) toast(`Entradas extra hasta la ${n}ª${offRules().xr ? ': cada media entrada empieza con corredor en 2ª' : ''}`);
   draft.them = draft.them.slice(0, n); while (draft.them.length < n) draft.them.push('');
   renderSheet();
 });
@@ -2393,7 +2398,7 @@ $('#card').addEventListener('click', e => {
   openPA(+b.dataset.si, +b.dataset.inn, 0);
 });
 const blankSlot = () => side === 'us' ? { pid: '', pos: '', sub: null } : { num: '', name: '', pos: '', sub: null };
-$('#btnAddSlot').addEventListener('click', () => { const c = cur(); if (c.slots.length < 15) { c.slots.push(blankSlot()); renderSheet(); } });
+$('#btnAddSlot').addEventListener('click', () => { const c = cur(); if (c.slots.length < (offOn() && offRules().cont ? 30 : 15)) { c.slots.push(blankSlot()); renderSheet(); } });
 $('#btnRmSlot').addEventListener('click', () => {
   const c = cur(), si = c.slots.length - 1; if (si < 1) return;
   if (Object.keys(c.cells).some(k => k.startsWith(si + '_') && c.cells[k].length)) { toast('La última fila tiene turnos anotados. Bórralos primero.'); return; }
@@ -2439,7 +2444,7 @@ function openPA(si, inn, idx) {
 }
 function paRender() {
   const pa = paCtx.pa, groups = {};
-  Object.entries(RES).forEach(([k, r]) => (groups[r.g] ||= []).push(k));
+  Object.entries(RES).forEach(([k, r]) => { if (r.auto && !(offOn() && offRules().xr && paCtx.inn > OFF.tour.inns)) return; (groups[r.g] ||= []).push(k); });
   if (isKid()) { const ok = isMz() ? MZT.res : ['H1', 'H2', 'H3', 'HR', 'E', 'BO', 'K', 'O']; Object.keys(groups).forEach(g => { groups[g] = groups[g].filter(k => ok.includes(k)); if (!groups[g].length) delete groups[g]; }); }
   $('#paRes').innerHTML = Object.entries(groups).map(([g, ks]) => `<div class="grp"><span>${g}</span><div class="seg">${ks.map(k => `<button type="button" data-res="${k}" aria-pressed="${pa.res === k}" title="${RES[k].lab}">${k}</button>`).join('')}</div></div>`).join('');
   $('#paDesc').textContent = pa.res ? RES[pa.res].lab : 'Elige el resultado del turno.';
@@ -2662,6 +2667,7 @@ function renderChecks() {
     const want = usRuns > themRuns ? 'G' : 'P';
     if (!draft.pit.some(p => p.dec === want)) add('warn', `Falta marcar al pitcher ${want === 'G' ? 'ganador' : 'perdedor'}.`);
   }
+  offRuleChecks(der, od, add);
   $('#checks').innerHTML = out.join('');
 }
 
@@ -3338,7 +3344,8 @@ function renderPitWarn() {
     const st = pitchStatus(outingsOf(p.pid, draft.id), draft.date || today());
     if (st.last && !st.ok) W.push(['bad', `${name} lanzó ${st.last.np} el ${bdayLabel(st.last.date)} y debía descansar ${st.rest} día${st.rest === 1 ? '' : 's'}: puede volver a lanzar desde el ${bdayLabel(st.availableOn)}.`]);
   });
-  box.innerHTML = W.map(([c, t]) => `<div class="${c}">${esc(t)}</div>`).join(''); box.hidden = !W.length;
+  box.innerHTML = W.map(([c, t]) => `<div class="${c}">${esc(t)}</div>`).join(''); box.hidden = !W.length || offOn();
+  renderOffPitch();
 }
 function renderPitAvail() {
   const box = $('#pitAvail'); if (!box) return;
@@ -5953,7 +5960,7 @@ const trLogo = t => t && t.logo ? `<img class="tr-logo" src="${esc(t.logo)}" alt
 const trInn = l => l ? `${l.half === 'bottom' ? '▼' : '▲'} ${l.inn || 1}ª` : '';
 function trStatus(g) {
   const sc = g.line && g.line.R ? `${g.line.R.A}-${g.line.R.H}` : '';
-  if (g.status === 'final') return `<span class="chip w">Final ${sc}</span>`;
+  if (g.status === 'final') return `<span class="chip w">Final ${sc}${g.line && g.line.mercy ? ' · nocaut' : ''}</span>`;
   if (g.status === 'live') return `<span class="chip tr-live"><span class="lv-pulse"></span> ${trInn(g.line)} · ${sc || '0-0'}</span>`;
   return '<span class="chip">Programado</span>';
 }
@@ -5972,7 +5979,7 @@ function trCard(t) {
     <td class="l"><span class="tr-vs">${trLogo(a)}${esc(a.name)} <span class="sub">@</span> ${trLogo(h)}${esc(h.name)}</span></td>
     <td class="l">${esc(g.park || '—')}</td><td class="l">${esc(g.scorerName || 'Sin asignar')}</td><td class="l">${trStatus(g)}</td>
     <td class="l"><span class="tr-acts">${g.mine ? `<button type="button" class="btn sm primary" data-tr="cap" data-id="${esc(g.id)}">${g.status === 'final' ? 'Corregir' : g.status === 'live' ? 'Seguir capturando' : 'Capturar'}</button>` : ''}${adm ? `<button type="button" class="btn sm" data-tr="edit" data-id="${esc(g.id)}" data-tour="${esc(t.id)}">Editar</button><button type="button" class="btn sm danger" data-tr="delg" data-id="${esc(g.id)}">Borrar</button>` : ''}</span></td></tr>`; }).join('');
-  return `<section class="panel tr-card"><div class="row spread"><div><h2>${esc(t.name)}</h2><span class="sub">${t.category ? esc(t.category) + ' · ' : ''}${t.inns} entradas · ${t.teams.length} ${t.teams.length === 1 ? 'equipo' : 'equipos'} · ${t.games.length} ${t.games.length === 1 ? 'juego' : 'juegos'}</span></div>
+  return `<section class="panel tr-card"><div class="row spread"><div><h2>${esc(t.name)}</h2><span class="sub">${t.category ? esc(t.category) + ' · ' : ''}${esc(rulesText(t))} · ${t.teams.length} ${t.teams.length === 1 ? 'equipo' : 'equipos'} · ${t.games.length} ${t.games.length === 1 ? 'juego' : 'juegos'}</span></div>
     ${adm ? `<div class="row"><button type="button" class="btn sm" data-tr="editt" data-id="${esc(t.id)}">Editar torneo</button><button type="button" class="btn sm primary" data-tr="newg" data-tour="${esc(t.id)}">Programar juego</button></div>` : ''}</div>
     <div class="tr-teams">${t.teams.map(id => { const x = tourTeam(id); return `<span class="chip">${trLogo(x)}${esc(x.name)}</span>`; }).join('') || '<span class="sub">Sin equipos todavía.</span>'}</div>
     <div id="trForm-${esc(t.id)}"></div>
@@ -5985,14 +5992,27 @@ function tourForm(t) {
     <label class="f">Categoría<input id="trCat" maxlength="60" value="${esc(t ? t.category : '')}" placeholder="Ej. 11-12 años"></label>
     <label class="f">Entradas por juego<input id="trInns" type="number" min="1" max="12" value="${t ? t.inns : 9}" style="width:80px"></label>
     <label class="f">Modalidad<select id="trMode">${[['trad', 'Tradicional'], ['chupon', 'Chupón'], ['mzt', 'Torneo Mazatlán']].map(([v, l]) => `<option value="${v}"${t && t.mode === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    <fieldset class="tr-rules"><legend>Reglas del torneo</legend>
+      <div class="row" style="align-items:flex-end"><label class="inline-check"><input type="checkbox" id="trMercy"${t && t.rules && t.rules.mercy ? ' checked' : ''}> Nocaut</label>
+        <label class="f">Carreras de diferencia<input id="trMercyR" type="number" min="1" max="50" value="${t && t.rules && t.rules.mercy ? t.rules.mercy.runs : 10}" style="width:80px"></label>
+        <label class="f">Desde la entrada<input id="trMercyA" type="number" min="1" max="12" value="${t && t.rules && t.rules.mercy ? t.rules.mercy.after : 4}" style="width:80px"></label></div>
+      <label class="inline-check"><input type="checkbox" id="trCont"${t && t.rules && t.rules.cont ? ' checked' : ''}> Orden al bat continuo (batean todos los del roster, sin bateador designado)</label>
+      <label class="inline-check"><input type="checkbox" id="trXr"${t && t.rules && t.rules.xr ? ' checked' : ''}> Corredor automático en 2ª en entradas extra</label>
+      <div class="row" style="align-items:flex-end"><label class="f">Topes de pitcheo<select id="trPitch">${[['off', 'Sin topes'], ['age', 'Por la edad de cada lanzador'], ['fixed', 'Con la edad de la categoría']].map(([v, l]) => `<option value="${v}"${t && t.rules && t.rules.pitch.mode === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="f">Edad de la categoría<input id="trPitchAge" type="number" min="5" max="25" value="${t && t.rules ? t.rules.pitch.age : 12}" style="width:80px"></label>
+        <button type="button" class="btn sm" id="trLL">Usar reglas de Little League</button></div>
+      <p class="hint" style="margin:0">Con topes, la captura avisa si un lanzador pasa su máximo de lanzamientos del día o no cumplió su descanso por lo que lanzó en los juegos anteriores del torneo (tabla Little League / Pitch Smart).</p>
+    </fieldset>
     <div class="sub">Equipos participantes (equipos de la plataforma; cada uno usa su roster)</div>
     <div class="tr-pick">${teams.map(x => `<label class="inline-check"><input type="checkbox" value="${esc(x.id)}"${t && t.teams.includes(x.id) ? ' checked' : ''}> ${esc(x.name)}${x.category ? ' · ' + esc(x.category) : ''}</label>`).join('')}</div>
     <div class="row" style="justify-content:flex-end">${t ? `<button type="button" class="btn sm danger" data-tr="delt" data-id="${esc(t.id)}">Borrar torneo</button>` : ''}<button type="button" class="btn sm" data-tr="cancel">Cancelar</button><button type="submit" class="btn sm primary">Guardar torneo</button></div></form>`;
   $('#trTourF').onsubmit = async e => {
     e.preventDefault();
-    const body = { op: 'adminTourSave', id: t ? t.id : undefined, name: $('#trName').value, category: $('#trCat').value, inns: +$('#trInns').value, mode: $('#trMode').value, teams: [...$('#trTourF').querySelectorAll('.tr-pick input:checked')].map(i => i.value) };
+    const rules = { mercy: $('#trMercy').checked ? { runs: +$('#trMercyR').value, after: +$('#trMercyA').value } : null, cont: $('#trCont').checked, xr: $('#trXr').checked, pitch: { mode: $('#trPitch').value, age: +$('#trPitchAge').value } };
+    const body = { op: 'adminTourSave', id: t ? t.id : undefined, name: $('#trName').value, category: $('#trCat').value, inns: +$('#trInns').value, mode: $('#trMode').value, teams: [...$('#trTourF').querySelectorAll('.tr-pick input:checked')].map(i => i.value), rules };
     try { await apiCall(body); toast('Torneo guardado'); $('#trTop').innerHTML = ''; renderTorneos(true); } catch (er) { toast(er.message || 'No se pudo guardar el torneo.'); }
   };
+  $('#trLL').onclick = () => { $('#trInns').value = 6; $('#trMercy').checked = true; $('#trMercyR').value = 10; $('#trMercyA').value = 4; $('#trCont').checked = true; $('#trXr').checked = true; $('#trPitch').value = 'age'; toast('Reglas de Little League: revisa y guarda el torneo'); };
   $('#trName').focus();
 }
 async function trUsers() { if (!TR_USERS) { try { TR_USERS = (await apiCall({ op: 'adminList' })).users.filter(u => u.active); } catch { TR_USERS = []; } } return TR_USERS; }
@@ -6073,31 +6093,33 @@ function renderOpit() {
       <td><button type="button" class="icon-btn" data-ofrm="${i}" aria-label="Quitar lanzador">✕</button></td></tr>`; }).join('') + '</tbody>'
     : '<tbody><tr><td class="l" style="padding:14px;font-family:var(--f-body);color:var(--muted)">Agrega a los lanzadores del visitante en el orden en que entraron. Su IP, hits, carreras, bases y ponches salen solos de la hoja del local al bat.</td></tr></tbody>';
 }
-$('#opitWrap').addEventListener('change', e => { const el = e.target, tr = el.closest('tr[data-oi]'); if (!tr || !el.dataset.of) return; const p = draft.opit[+tr.dataset.oi]; p[el.dataset.of] = el.dataset.of === 'from' ? String(num(el.value) || '') : el.value; renderOpit(); renderChecks(); });
+$('#opitWrap').addEventListener('change', e => { const el = e.target, tr = el.closest('tr[data-oi]'); if (!tr || !el.dataset.of) return; const p = draft.opit[+tr.dataset.oi]; p[el.dataset.of] = el.dataset.of === 'from' ? String(num(el.value) || '') : el.value; renderOpit(); renderOffPitch(); renderChecks(); });
 $('#opitWrap').addEventListener('click', e => { const b = e.target.closest('[data-ofrm]'); if (b) { draft.opit.splice(+b.dataset.ofrm, 1); renderOpit(); } });
 $('#btnAddOpit').addEventListener('click', () => { draft.opit.push({ pid: '', from: '', er: '', np: '', dec: '' }); renderOpit(); });
 // Aviso arriba de la hoja y botones del juego oficial
 function renderOffBar() {
   const b = $('#offBar'); if (!b) return; const on = offOn();
   b.hidden = !on; document.body.classList.toggle('off-cap', on);
-  ['#gOpp', '#gHA', '#gLiga', '#gMode', '#gInns'].forEach(s => { const x = $(s); if (x) x.disabled = on; });
+  ['#gOpp', '#gHA', '#gLiga', '#gMode'].forEach(s => { const x = $(s); if (x) x.disabled = on; });
   if (!on) return;
   const T = OFF.teams, g = OFF.game;
   b.innerHTML = `<div style="min-width:0"><span class="pz-tag"><span class="lv-pulse"></span>Juego oficial</span> <b>${esc(OFF.tour.name)}</b>${g.no ? ' · Juego #' + esc(g.no) : ''} · ${esc(T[OFF.away].name)} @ ${esc(T[OFF.home].name)}
     <div class="sub">Capturas como anotador oficial: ${esc(T[OFF.home].name)} es "tu equipo" en la hoja y ${esc(T[OFF.away].name)} el visitante, con su roster. El avance se guarda solo; al cerrar el juego, cada equipo recibe su box score.</div></div>
+    <div class="sub" style="flex-basis:100%;order:3">Reglas: ${esc(rulesText(OFF.tour))}. Si hay entradas extra, sube el número de entradas arriba.</div>
     <div class="row" style="align-items:center"><span class="sub" id="offSync"></span><button type="button" class="btn sm" data-off="exit">Salir</button><button type="button" class="btn sm" data-off="save">Guardar avance</button><button type="button" class="btn sm primary" data-off="final">${g.status === 'final' ? 'Guardar corrección' : 'Cerrar juego oficial'}</button></div>`;
 }
 async function openOfficial(gid) {
   if (!okToReplaceDraft()) return;
   let r; try { r = await apiCall({ op: 'tgameOpen', id: gid }); } catch (e) { toast(e.message || 'No se pudo abrir el juego.'); return; }
   const g = r.game, T = r.teams, kid = ['chupon', 'mzt'].includes(r.tour.mode);
-  OFF = { gid, tour: r.tour, home: g.home, away: g.away, teams: T, rosters: r.rosters, game: g };
+  OFF = { gid, tour: r.tour, home: g.home, away: g.away, teams: T, rosters: r.rosters, game: g, pitchLog: r.pitchLog || [] };
   S.team = T[g.home].name; S.roster = r.rosters[g.home] || {}; S.games = {};
   let d = g.draft && typeof g.draft === 'object' && g.draft.official && g.draft.official.gid === gid ? g.draft : null;
   if (!d) {
     d = blankDraft(); d.mode = r.tour.mode; d.inns = r.tour.inns; d.them = Array(d.inns).fill(''); if (kid) d.bpi = r.tour.mode === 'mzt' ? MZT.bpi : 10;
-    d.slots = Array.from({ length: kid ? 12 : 9 }, () => ({ pid: '', pos: '', sub: null }));
-    d.oslots = Array.from({ length: kid ? 12 : 9 }, () => ({ num: '', name: '', pos: '', sub: null, pid: '' }));
+    const rows = team => r.tour.rules && r.tour.rules.cont ? Math.min(30, Math.max(9, Object.keys(r.rosters[team] || {}).length)) : kid ? 12 : 9;
+    d.slots = Array.from({ length: rows(g.home) }, () => ({ pid: '', pos: '', sub: null }));
+    d.oslots = Array.from({ length: rows(g.away) }, () => ({ num: '', name: '', pos: '', sub: null, pid: '' }));
   }
   Object.assign(d, { official: { gid }, opp: T[g.away].name, ha: 'L', liga: r.tour.name, date: g.date || d.date, no: g.no || d.no, notes: d.notes || g.park || '' });
   d.opit = d.opit || [];
@@ -6106,7 +6128,8 @@ async function openOfficial(gid) {
 // Marcador para la lista del torneo: carreras, hits y la última entrada con turnos
 function offLine() {
   const der = deriveSheet(draft), od = deriveOpp(), last = d => d.inn.reduce((a, I, i) => I.pa ? i + 1 : a, 0), iH = last(der), iA = last(od);
-  return { R: { A: od.anyCell ? od.runs : 0, H: der.runs }, H: { A: od.hits || 0, H: der.hits }, inn: Math.max(iH, iA, 1), half: iH && iH >= iA ? 'bottom' : 'top' };
+  const m = offMercy(der, od);
+  return { R: { A: od.anyCell ? od.runs : 0, H: der.runs }, H: { A: od.hits || 0, H: der.hits }, inn: Math.max(iH, iA, 1), half: iH && iH >= iA ? 'bottom' : 'top', mercy: m ? { inn: m.inn, half: m.half } : null };
 }
 async function offPush(force) {
   if (!api || !offOn() || offBusy) return;
@@ -6138,16 +6161,90 @@ async function offFinal() {
   if (!der.anyCell || !od.anyCell) { toast('Anota los turnos de los dos equipos antes de cerrar el juego.'); return; }
   if (draft.slots.some((s, si) => !s.pid && cellsOf(draft.cells, si)) || draft.oslots.some((s, si) => !s.pid && cellsOf(draft.ocells, si))) { toast('Hay turnos sin jugador del roster. Elige al bateador en cada fila de los dos equipos.'); return; }
   if (!draft.pit.some(p => p.pid) || !draft.opit.some(p => p.pid)) { toast('Agrega a los lanzadores de los dos equipos.'); return; }
+  const bad = offPitchRows().filter(x => x.over || x.rest);
+  if (bad.length && !confirm(`Hay lanzadores fuera de las reglas de pitcheo del torneo: ${bad.map(x => x.name + (x.over ? ' (pasó el máximo)' : ' (sin descanso)')).join(', ')}. ¿Cerrar el juego de todos modos?`)) return;
   const fin = OFF.game.status === 'final';
   if (!confirm(fin ? '¿Guardar la corrección? Se actualiza el box score de los dos equipos.' : `¿Cerrar el juego oficial ${S.team} ${der.runs}, ${draft.opp} ${od.runs}? Cada equipo recibe su box score y ya no lo pueden cambiar sus coaches.`)) return;
   draft.themE = String(Object.values(draft.cells).flat().filter(pa => pa.res === 'E').length);
-  const home = buildGameDoc(der, od, null), away = mirrorDoc(home, der, od);
+  const home = buildGameDoc(der, od, null), mercy = offMercy(der, od);
+  if (mercy) home.notes = [home.notes, `Nocaut en la ${mercy.inn}ª`].filter(Boolean).join(' · ');
+  const away = mirrorDoc(home, der, od);
   try { await apiCall({ op: 'tgameFinal', id: draft.official.gid, draft, line: offLine(), docs: { home, away } }); }
   catch (e) { toast(e.message || 'No se pudo cerrar el juego.'); return; }
   toast(fin ? 'Corrección guardada en los dos equipos' : 'Juego oficial cerrado: los dos equipos ya tienen su box score');
   try { localStorage.removeItem(draftKey()); } catch {}
   OFF = null; draft = blankDraft(); markDraftClean(); syncMetaInputs(); showView('torneos'); renderTorneos(true);
 }
+
+/* ---------- Reglas del torneo en la captura oficial: nocaut, orden continuo, corredor automático y topes de pitcheo ---------- */
+function offRules() { return (typeof OFF !== 'undefined' && OFF && OFF.tour && OFF.tour.rules) || { mercy: null, cont: false, xr: false, pitch: { mode: 'off', age: 12 } }; }
+// Resumen corto de las reglas (tarjeta del torneo y aviso de la captura)
+function rulesText(t) {
+  const r = t.rules || {}, out = [`${t.inns} entradas`];
+  if (r.mercy) out.push(`nocaut de ${r.mercy.runs} desde la ${r.mercy.after}ª`);
+  if (r.cont) out.push('orden al bat continuo');
+  if (r.xr) out.push('corredor en 2ª en extras');
+  if (r.pitch && r.pitch.mode === 'age') out.push('topes de pitcheo por edad');
+  else if (r.pitch && r.pitch.mode === 'fixed') out.push(`topes de pitcheo de ${r.pitch.age} años`);
+  return out.join(' · ');
+}
+// Nocaut con los marcadores por entrada que lleva la hoja
+function offMercy(der, od) {
+  const r = offRules(); if (!r.mercy) return null;
+  const A = od.anyCell ? od.inn.map(I => I.pa ? I.c : '') : draft.them.map(v => v === '' ? '' : num(v)), H = der.inn.map(I => I.pa ? I.c : '');
+  return mercyEnd(A, H, r.mercy);
+}
+// Edad para los topes: la fija del torneo o la de cada jugador el día del juego (fecha de nacimiento del roster)
+function offAge(team, pid) { const r = offRules(); if (r.pitch.mode === 'fixed') return r.pitch.age; const p = (OFF.rosters[team] || {})[pid]; return ageOn(p && p.birth, draft.date); }
+// Estado de cada lanzador del juego: lanzamientos de hoy contra su máximo y descanso según sus juegos anteriores del torneo
+function offPitchRows() {
+  const r = offRules(); if (!offOn() || r.pitch.mode === 'off') return [];
+  const rows = [], add = (team, list) => (list || []).forEach(p => {
+    if (!p.pid) return; const pl = (OFF.rosters[team] || {})[p.pid] || {}, age = offAge(team, p.pid), max = pitchMax(age), np = num(p.np);
+    const outs = (OFF.pitchLog || []).filter(x => x.team === team && x.pid === p.pid).map(x => ({ date: x.date, np: x.np, age }));
+    const st = pitchStatus(outs, draft.date || today());
+    rows.push({ team, pid: p.pid, name: pl.name || 'Lanzador', num: pl.num, age, max, np, st, over: !!(max && np > max), rest: !!(st.last && !st.ok) });
+  });
+  add(OFF.home, draft.pit); add(OFF.away, draft.opit);
+  return rows;
+}
+function renderOffPitch() {
+  const box = $('#offPitch'); if (!box) return; const r = offRules();
+  box.hidden = !offOn() || r.pitch.mode === 'off'; if (box.hidden) return;
+  const rows = offPitchRows(), T = OFF.teams, fd = d => d ? fmtDay(d) : '—';
+  // Quién no puede lanzar hoy en cada equipo, por los juegos anteriores del torneo
+  const blocked = [OFF.home, OFF.away].map(team => {
+    const ids = [...new Set((OFF.pitchLog || []).filter(x => x.team === team).map(x => x.pid))];
+    const no = ids.map(pid => { const age = offAge(team, pid), st = pitchStatus((OFF.pitchLog || []).filter(x => x.team === team && x.pid === pid).map(x => ({ date: x.date, np: x.np, age })), draft.date || today()); return { pid, st, p: (OFF.rosters[team] || {})[pid] || {} }; }).filter(x => x.st.last && !x.st.ok);
+    return no.length ? `<div class="mid"><b>${esc(T[team].name)}</b> no puede usar hoy a ${no.map(x => `${esc(x.p.name || 'Lanzador')} (lanzó ${x.st.last.np} el ${esc(fd(x.st.last.date))}; puede desde el ${esc(fd(x.st.availableOn))})`).join(', ')}.</div>` : '';
+  }).join('');
+  box.innerHTML = `<h3 style="margin:0 0 8px">Control de pitcheo del torneo</h3><p class="hint" style="margin:0 0 8px">${r.pitch.mode === 'fixed' ? `Topes de ${r.pitch.age} años para todos` : 'Topes según la edad de cada lanzador (fecha de nacimiento del roster)'}: máximo de lanzamientos por día y días de descanso según lo que lanzó en los juegos anteriores del torneo. Escribe los lanzamientos (LZ) de cada uno.</p>
+    ${blocked}${rows.length ? `<div class="scroll"><table class="mini"><thead><tr><th class="l">Lanzador</th><th class="l">Equipo</th><th>Edad</th><th>LZ hoy</th><th>Máximo</th><th class="l">Último juego del torneo</th><th class="l">Estado</th></tr></thead><tbody>${rows.map(x => `<tr><td class="l">${esc((x.num != null ? x.num + ' ' : '') + x.name)}</td><td class="l">${esc(T[x.team].name)}</td><td>${x.age ?? '—'}</td><td>${x.np || '—'}</td><td>${x.max || '—'}</td>
+      <td class="l">${x.st.last ? `${esc(fd(x.st.last.date))} · ${x.st.last.np} LZ · ${x.st.rest} ${x.st.rest === 1 ? 'día' : 'días'} de descanso` : 'No ha lanzado'}</td>
+      <td class="l">${x.rest || x.over ? `${x.rest ? `<span class="chip l">Sin descanso: puede desde el ${esc(fd(x.st.availableOn))}</span> ` : ''}${x.over ? `<span class="chip l">Pasó el máximo (${x.max})</span>` : ''}` : x.age == null ? '<span class="chip">Falta su fecha de nacimiento</span>' : x.max && x.np && x.max - x.np <= 10 ? `<span class="chip">Le quedan ${x.max - x.np}</span>` : '<span class="chip w">Dentro de la regla</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="sub" style="margin:0">Agrega a los lanzadores de los dos equipos para revisar sus topes.</p>'}`;
+}
+// Revisiones de las reglas que se suman a las de la hoja
+function offRuleChecks(der, od, add) {
+  if (!offOn()) return;
+  const r = offRules(), T = OFF.teams;
+  const m = offMercy(der, od);
+  if (m) {
+    add('ok', `Nocaut: ${esc(T[m.lead === 'H' ? OFF.home : OFF.away].name)} gana por ${m.diff} carreras al terminar la ${m.half === 'top' ? 'alta' : 'baja'} de la ${m.inn}ª. El juego terminó: ciérralo.`);
+    const extra = (s, from) => s.inn.some((I, i) => I.pa && i + 1 > from);
+    if (extra(od, m.inn) || extra(der, m.half === 'top' ? m.inn - 1 : m.inn)) add('bad', 'Hay turnos anotados después del nocaut. Bórralos antes de cerrar el juego.');
+  }
+  if (r.cont) [[OFF.home, draft.slots], [OFF.away, draft.oslots]].forEach(([team, slots]) => {
+    const inLine = new Set(slots.flatMap(s => [s.pid, s.sub && s.sub.pid]).filter(Boolean)), out = Object.entries(OFF.rosters[team] || {}).filter(([id]) => !inLine.has(id)).map(([, p]) => p.name);
+    if (out.length && out.length <= 12) add('warn', `Orden al bat continuo: de ${esc(T[team].name)} no están en el orden ${esc(out.join(', '))}. Si están en el juego, agrégalos con "+ Fila".`);
+    if (slots.some(s => ['DH', 'BD'].includes(s.pos))) add('warn', `Orden al bat continuo: ${esc(T[team].name)} tiene bateador designado; con orden continuo no se usa.`);
+  });
+  if (r.xr && draft.inns > OFF.tour.inns) add('ok', `Entradas extra: cada media entrada desde la ${OFF.tour.inns + 1}ª empieza con un corredor en 2ª. Anótalo en el rombo de ese corredor (el último bateador de la entrada anterior) con el resultado «Corredor automático».`);
+  offPitchRows().forEach(x => {
+    if (x.over) add('bad', `Pitcheo: ${esc(x.name)} (${esc(T[x.team].name)}) lleva ${x.np} lanzamientos y su máximo es ${x.max}.`);
+    if (x.rest) add('bad', `Pitcheo: ${esc(x.name)} (${esc(T[x.team].name)}) no cumplió su descanso: lanzó ${x.st.last.np} el ${esc(fmtDay(x.st.last.date))} y puede desde el ${esc(fmtDay(x.st.availableOn))}.`);
+  });
+}
+
 $('#offBar').addEventListener('click', async e => {
   const b = e.target.closest('[data-off]'); if (!b) return; const a = b.dataset.off;
   if (a === 'save') { await offPush(true); markDraftClean(); toast('Avance guardado'); }

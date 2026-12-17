@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const ctx = vm.createContext({});
-vm.runInContext(fs.readFileSync(new URL('../js/calc.js', import.meta.url), 'utf8') + '\n;this.C = { BATK, FLDK, PITK, num, zero, derive, applyPA, indPA, paList, splitOf, rollingBat, mvpScores, pythag, pitchMax, restDays, pitchStatus, parsePlay, sprayOf, rivalKey, ageOn, bdayInfo, ipToOuts, outsToIp, fmtRate, sprayPoint, playFromPoint, sprayCat, liveState, batOutcomes, bbTypes, batTrends, isQab, contactStats, MZT, mztTiebreak, standings };', ctx);
+vm.runInContext(fs.readFileSync(new URL('../js/calc.js', import.meta.url), 'utf8') + '\n;this.C = { BATK, FLDK, PITK, num, zero, derive, applyPA, indPA, paList, splitOf, rollingBat, mvpScores, pythag, pitchMax, restDays, pitchStatus, parsePlay, sprayOf, rivalKey, ageOn, bdayInfo, ipToOuts, outsToIp, fmtRate, sprayPoint, playFromPoint, sprayCat, liveState, batOutcomes, bbTypes, batTrends, isQab, contactStats, MZT, mztTiebreak, standings, mercyEnd, RES };', ctx);
 const C = ctx.C;
 const fx = JSON.parse(fs.readFileSync(new URL('./fixture.json', import.meta.url), 'utf8'));
 const games = Object.entries(fx.games).map(([id, g]) => ({ id, ...g })).sort((a, b) => a.date.localeCompare(b.date));
@@ -248,4 +248,18 @@ test('pizarra: la hoja de anotación y las decisiones cuadran con el juego', () 
     const d = Object.values(X.pzDecisions(g)).flatMap(o => Object.values(o));
     assert.equal(d.filter(x => x === 'G').length, 1); assert.equal(d.filter(x => x === 'P').length, 1); assert.ok(d.filter(x => x === 'S').length <= 1);
   });
+});
+
+test('nocaut: 10 carreras desde la 4ª', () => {
+  const rule = { runs: 10, after: 4 };
+  assert.equal(C.mercyEnd([0, 0, 0], [4, 4, 4], rule), null, 'antes de la 4ª no aplica aunque haya 12 de diferencia');
+  assert.deepEqual({ ...C.mercyEnd([0, 0, 0, 0], [4, 4, 4, ''], rule) }, { inn: 4, half: 'top', lead: 'H', diff: 12 }, 'el local ya gana por 12 al terminar la alta de la 4ª');
+  assert.deepEqual({ ...C.mercyEnd([5, 3, 2, 1], [0, 0, 0, 0], rule) }, { inn: 4, half: 'bottom', lead: 'A', diff: 11 });
+  assert.equal(C.mercyEnd([1, 1, 1, 1, 1], [1, 1, 1, 1, 9], rule), null, 'con 8 de diferencia sigue el juego');
+  assert.equal(C.mercyEnd([0, 0, 0, 0], [9, 0, 0, 0], null), null, 'sin regla no hay nocaut');
+});
+test('corredor automático: no es turno al bat, pero su carrera cuenta', () => {
+  const b = { pa: 0, ...C.zero(C.BATK) };
+  C.applyPA(b, { res: 'CA', reach: 4 }); C.applyPA(b, { res: 'CA', reach: 2 });
+  assert.equal(b.pa, 0); assert.equal(b.ab, 0); assert.equal(b.r, 1); assert.equal(b.onb, 0);
 });

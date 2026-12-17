@@ -39,9 +39,14 @@ const sc = await call({ op: 'adminUserSave', email: 'anotador@x.mx', name: 'Laur
 // La anotadora ya cambió su contraseña temporal (así entra directo)
 await call({ op: 'login', email: 'anotador@x.mx', password: 'secreta123' }); await call({ op: 'password', current: 'secreta123', password: 'secreta123' });
 await call({ op: 'login', email: 'admin@x.mx', password: 'secreta123' });
-const tour = (await call({ op: 'adminTourSave', name: 'Torneo Internacional Unión Laguna', category: 'Profesional', inns: 9, teams: [ul, mty, mex] })).id;
-await call({ op: 'adminTgameSave', tour, no: '1', away: mty, home: ul, date: '2027-03-10', time: '19:00', park: 'Estadio Revolución', scorer: sc.id });
+const tour = (await call({ op: 'adminTourSave', name: 'Torneo Internacional Unión Laguna', category: 'Profesional', inns: 9, teams: [ul, mty, mex],
+  rules: { mercy: { runs: 10, after: 7 }, cont: false, xr: true, pitch: { mode: 'fixed', age: 18 } } })).id;
+const g1 = (await call({ op: 'adminTgameSave', tour, no: '1', away: mty, home: ul, date: '2027-03-10', time: '19:00', park: 'Estadio Revolución', scorer: sc.id })).id;
 await call({ op: 'adminTgameSave', tour, no: '2', away: ul, home: mex, date: '2027-03-11', time: '18:00', park: 'Estadio Alfredo Harp Helú', scorer: sc.id });
+// El juego 1 ya va en vivo: Touki Toussaint (ul16) lleva 95 lanzamientos, así que el 11 de marzo todavía no puede lanzar
+await call({ op: 'login', email: 'anotador@x.mx', password: 'secreta123' });
+await call({ op: 'tgamePut', id: g1, draft: { official: { gid: g1 }, pit: [{ pid: 'ul16', np: '95', from: '' }], opit: [{ pid: 'mty16', np: '60', from: '' }] }, line: { R: { A: 2, H: 5 }, H: { A: 6, H: 9 }, inn: 8, half: 'top' } });
+await call({ op: 'login', email: 'admin@x.mx', password: 'secreta123' });
 console.log('datos listos', { ul, mty, mex, tour, scorer: sc.id });
 
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/json' };
