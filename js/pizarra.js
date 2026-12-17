@@ -140,8 +140,8 @@ function pzLine(g, n) {
 function pzBox(g, n) {
   const out = {};
   ['A', 'H'].forEach(s => {
-    const ab = g[s], bat = {}, pit = {};
-    g.lu[s].forEach(i => bat[i] = { i, ab: 0, r: 0, h: 0, d: 0, t: 0, rbi: 0, bb: 0, so: 0, hr: 0, res: [], ev: [] });
+    const ab = g[s], bat = {}, pit = {}, order = g.order ? g.order[s] : g.lu[s];
+    order.forEach(i => bat[i] = { i, ab: 0, r: 0, h: 0, d: 0, t: 0, rbi: 0, bb: 0, so: 0, hr: 0, res: [], ev: [], sub: !!(g.subOf && g.subOf[s][i]) });
     const pc = pzPitches(g);
     g.ev.slice(0, n).forEach((e, k) => {
       if (e.side === s) {
@@ -155,14 +155,14 @@ function pzBox(g, n) {
         if (['H1', 'H2', 'H3', 'HR'].includes(e.res)) p.h++; if (e.res === 'HR') p.hr++; if (e.res === 'BB') p.bb++; if (e.res === 'K' || e.res === 'KC') p.so++;
       }
     });
-    out[s] = { ab, bat: g.lu[s].map(i => bat[i]), pit: Object.values(pit).filter(p => p.bf || p.outs) };
+    out[s] = { ab, bat: order.map(i => bat[i]), pit: Object.values(pit).filter(p => p.bf || p.outs) };
   });
   return out;
 }
 // Hoja de anotación de un equipo después de n jugadas, en el formato de la app (celdas "turno_entrada" como en la captura):
 // cada turno con su resultado, la jugada del scorer, el out, las impulsadas, hasta qué base llegó y si robó o lo atraparon
 function pzSheet(g, n, s) {
-  const lu = g.lu[s], cells = {}, ev = g.ev.slice(0, n), last = {};
+  const lu = g.order ? g.order[s] : g.lu[s], cells = {}, ev = g.ev.slice(0, n), last = {};
   ev.forEach((e, k) => {
     if (e.side !== s) return;
     if (e.res === 'SB' || e.res === 'CS') { const pa = last[e.who]; if (pa) { if (e.res === 'SB') pa.sb++; else { pa.cs = true; pa.out = e.outs; } } return; }
@@ -170,7 +170,7 @@ function pzSheet(g, n, s) {
     const pa = { ev: k, res: e.res, play: e.play || '', out: e.outs > e.pre.outs ? e.outs : 0, rbi: e.rbi, reach: pzReach(g, k, n), sb: 0, cs: false };
     (cells[key] = cells[key] || []).push(pa); last[e.who] = pa;
   });
-  return { slots: lu, cells };
+  return { slots: lu, cells, no: lu.map((i, k) => g.slotNo ? g.slotNo[s][i] || '' : k + 1) };
 }
 // Hasta dónde llegó el bateador de la jugada k: se sigue al corredor en las jugadas siguientes de la misma media entrada (hasta la n)
 function pzReach(g, k, n = g.ev.length) {
@@ -241,7 +241,8 @@ function pzDecisions(g) {
 const PZ_POS = { 2: 'C', 3: '1B', 4: '2B', 5: '3B', 6: 'SS', 7: 'LF', 8: 'CF', 9: 'RF' };
 function pzNotes(g, n, s) {
   const P = {}, cur = g.ev[n] ? g.ev[n].pre : g.now || null, bat = i => ROSTERS_DEMO[g[s]].bat[i];
-  g.lu[s].forEach(i => P[i] = { h: 0, d: 0, t: 0, hr: 0, rbi: 0, sb: 0, cs: 0, sf: 0, hbp: 0, gidp: 0, e: 0, hrInn: [] });
+  const order = g.order ? g.order[s] : g.lu[s];
+  order.forEach(i => P[i] = { h: 0, d: 0, t: 0, hr: 0, rbi: 0, sb: 0, cs: 0, sf: 0, hbp: 0, gidp: 0, e: 0, hrInn: [] });
   let lob = 0, half = null;
   const close = () => { if (half && !(cur && cur.inn === half.inn && cur.half === half.half)) lob += Math.max(0, half.on - half.runs - half.gone); };
   g.ev.slice(0, n).forEach(e => {
@@ -261,7 +262,7 @@ function pzNotes(g, n, s) {
     }
   });
   close();
-  return { list: g.lu[s].map(i => ({ ...P[i], name: pzShort(bat(i).n) })), lob };
+  return { list: order.map(i => ({ ...P[i], name: pzShort(bat(i).n) })), lob };
 }
 // Datos del juego simulados: hora de inicio, duración (por los lanzamientos) y asistencia al final
 function pzInfo(g, n) {
@@ -286,8 +287,10 @@ function pzCountNow(k, now = Date.now()) {
    El administrador o el supervisor anotan un juego lanzamiento por lanzamiento y jugada por jugada, y todos lo ven en la pizarra.
    Toma el lugar del juego destacado (PZ_FAV) y tiene la misma forma que la simulación (jugadas con su situación de antes, lanzamientos
    y lineups), así que la transmisión, el box score, la hoja, la ventana del turno, los PDF y el overlay lo muestran igual.
-   rec: { on, v, A, H, inns, park, t0, t1, lu: {A, H} (índices del roster de bateo), pit: {A, H} (pitcher de cada equipo en el campo),
-          ev: [jugadas], pc: [lanzamientos de cada jugada o null], cur: [lanzamientos del turno en curso], fin (lo terminó el anotador) } */
+   rec: { on, v, A, H, inns, park, t0, t1, lu: {A, H} (lineup inicial: índices del roster de bateo), pit: {A, H} (pitcher de cada equipo en el campo),
+          ev: [jugadas], pc: [lanzamientos de cada jugada o null], cur: [lanzamientos del turno en curso], fin (lo terminó el anotador),
+          subs: [{ side, slot, who, out, at, kind }] cambios en el lineup: entra who por out en el turno slot después de la jugada at;
+          kind PH bateador emergente, PR corredor emergente (toma su lugar en la base), DEF cambio defensivo } */
 const PZ_BASE = PZ_GAMES.map(m => m.slice()), PZ_PARK0 = { ...PZ_PARK };
 let PZ_MAN = null, PZ_MANG = null;
 function pzSetManual(rec) {
@@ -304,15 +307,20 @@ function pzSetManual(rec) {
 // Situación actual repasando las jugadas: entrada, outs, corredores, marcador, quién batea y si ya terminó
 function pzManNow(rec) {
   const s = { inn: 1, half: 'top', outs: 0, bases: [null, null, null], score: { A: 0, H: 0 }, nx: { A: 0, H: 0 } }, inns = rec.inns || 9;
-  rec.ev.forEach(e => {
+  const lu = { A: rec.lu.A.slice(), H: rec.lu.H.slice() };
+  const subs = k => (rec.subs || []).forEach(x => { if (x.at !== k) return; lu[x.side][x.slot] = x.who; if (x.kind === 'PR') { const b = s.bases.indexOf(x.out); if (b >= 0) s.bases[b] = x.who; } });
+  rec.ev.forEach((e, k) => {
+    subs(k);
     if (e.res !== 'SB' && e.res !== 'CS') s.nx[e.side] = (s.nx[e.side] + 1) % rec.lu[e.side].length;
     s.outs = e.outs; s.score = { ...e.score }; s.bases = e.post.slice();
     if (s.outs >= 3) { s.outs = 0; s.bases = [null, null, null]; if (s.half === 'top') s.half = 'bottom'; else { s.half = 'top'; s.inn++; } }
   });
+  subs(rec.ev.length);
+  s.lu = lu;
   // Termina solo cuando el local va arriba en la baja de la última entrada (o ya no necesita batear) o alguien gana una entrada extra
   s.over = !!rec.fin || (s.half === 'bottom' && s.inn >= inns && s.score.H > s.score.A) || (s.half === 'top' && s.inn > inns && s.score.A !== s.score.H);
   s.bk = s.half === 'top' ? 'A' : 'H'; s.fk = s.bk === 'A' ? 'H' : 'A';
-  s.bat = rec.lu[s.bk][s.nx[s.bk]]; s.pit = rec.pit[s.fk];
+  s.bat = lu[s.bk][s.nx[s.bk]]; s.pit = rec.pit[s.fk];
   return s;
 }
 // El juego en la forma de la simulación (lo que leen pzLine, pzBox, pzSheet, pzPitches…)
@@ -325,7 +333,13 @@ function pzManGame(rec) {
   });
   const hits = { A: 0, H: 0 }, errors = { A: 0, H: 0 };
   ev.forEach(e => { if (['H1', 'H2', 'H3', 'HR'].includes(e.res)) hits[e.side]++; if (e.res === 'E') errors[e.side === 'A' ? 'H' : 'A']++; });
-  const g = { A: rec.A, H: rec.H, ev, line, final: { ...s.score }, hits, errors, lu: { A: rec.lu.A.slice(), H: rec.lu.H.slice() }, inns: rec.inns || 9, manual: true, t0: rec.t0, t1: rec.t1 };
+  const g = { A: rec.A, H: rec.H, ev, line, final: { ...s.score }, hits, errors, lu: { A: s.lu.A.slice(), H: s.lu.H.slice() }, inns: rec.inns || 9, manual: true, t0: rec.t0, t1: rec.t1 };
+  // Orden del box score: cada titular y debajo los que entraron por él, con el número de su turno al bat
+  g.order = { A: [], H: [] }; g.slotNo = { A: {}, H: {} }; g.subOf = { A: {}, H: {} }; g.subs = rec.subs || [];
+  ['A', 'H'].forEach(sd => rec.lu[sd].forEach((i, j) => {
+    g.order[sd].push(i); g.slotNo[sd][i] = j + 1;
+    g.subs.filter(x => x.side === sd && x.slot === j).forEach(x => { g.order[sd].push(x.who); g.subOf[sd][x.who] = x.kind; });
+  }));
   if (!s.over) g.now = { inn: s.inn, half: s.half, outs: s.outs, bases: s.bases.slice(), score: { ...s.score }, bat: s.bat, pit: s.pit };
   // Lanzamientos de cada jugada con su número dentro del juego de su pitcher
   const np = {};
@@ -418,6 +432,38 @@ function pzManAdd(rec, a) {
 function pzManUndo(rec) {
   const e = rec.ev.pop(), list = rec.pc.pop(); if (!e) return null;
   if (list) { const q = list[list.length - 1], end = pzManEnd(q); rec.cur = end && end !== 'X' ? list.slice(0, -1) : list.slice(); }
+  rec.subs = (rec.subs || []).filter(x => x.at <= rec.ev.length); // los cambios hechos después de esa jugada también se deshacen
   rec.t1 = null; rec.fin = false; rec.v = (rec.v || 0) + 1;
   return e;
+}
+// Jugadores de la banca de un equipo que todavía pueden entrar (ni titulares ni sustitutos ya usados)
+function pzManBench(rec, side) {
+  const used = new Set([...rec.lu[side], ...(rec.subs || []).filter(x => x.side === side).map(x => x.who)]);
+  return ROSTERS_DEMO[rec[side]].bat.map((p, i) => i).filter(i => !used.has(i));
+}
+// Cambio en el lineup: entra who en el turno slot del equipo side. PH: por el bateador en turno; PR: por el corredor de esa base; DEF: cualquiera
+function pzManSub(rec, side, slot, who, kind) {
+  const s = pzManNow(rec), out = s.lu[side][slot];
+  if (!pzManBench(rec, side).includes(who) || out == null) return null;
+  if (kind === 'PH' && (side !== s.bk || out !== s.bat)) return null;
+  if (kind === 'PR' && (side !== s.bk || !s.bases.includes(out))) return null;
+  const x = { side, slot, who, out, at: rec.ev.length, kind };
+  (rec.subs = rec.subs || []).push(x); rec.v = (rec.v || 0) + 1;
+  return x;
+}
+// Deshace el último cambio si todavía no hay jugadas después
+function pzManSubUndo(rec) {
+  const L = rec.subs || [], x = L[L.length - 1]; if (!x || x.at !== rec.ev.length) return null;
+  L.pop(); rec.v = (rec.v || 0) + 1; return x;
+}
+// Texto de un cambio en el lineup, para la lista de jugadas
+function pzSubTxt(g, x) {
+  const R = ROSTERS_DEMO[g[x.side]].bat, a = pzShort(R[x.who].n), b = pzShort(R[x.out].n);
+  return x.kind === 'PH' ? `${a} batea de emergente por ${b}.` : x.kind === 'PR' ? `${a} entra a correr por ${b}.` : `Entra ${a} (${R[x.who].pos}) por ${b}, ${x.slot + 1}º en el orden.`;
+}
+// Lugar en el orden al bat (0 a 8) de un jugador, aunque haya entrado de sustituto o ya haya salido
+function pzSlotOf(g, s, i) {
+  if (!g.slotNo) return g.lu[s].indexOf(i);
+  if (g.slotNo[s][i]) return g.slotNo[s][i] - 1;
+  const x = (g.subs || []).find(y => y.side === s && y.who === i); return x ? x.slot : -1;
 }

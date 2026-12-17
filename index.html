@@ -880,6 +880,12 @@ body.ov-mode>*:not(#ovRoot){display:none!important}
 .pm-run .seg button:disabled{opacity:.35;cursor:default}
 .pm-prev{margin:0;padding:8px 10px;background:var(--chip);border-radius:6px;font-size:14px}
 .pm-final{border-top:3px solid var(--accent)}
+.pm-sw{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pm-sw select{flex:1 1 140px;min-width:0}
+.pm-run select{max-width:190px}
+.pz-subp{background:var(--chip)}
+.pz-subp .lv-pn{font-size:10px}
+.pz-subr{padding-left:14px!important}
 .pm-box{display:flex;flex-direction:column;gap:14px;border-top:2px solid var(--line);padding-top:14px}
 /* Ventana del turno (simulación) */
 #pzPaDlg .k,.pa-sit .k{font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -6862,8 +6868,10 @@ function pzRenderGame() {
   const line = pzLineHTML(g, L);
   // Jugadas por media entrada, la más reciente arriba
   const groups = [];
-  g.ev.slice(0, st.n).forEach(e => { const key = e.pre.inn + e.pre.half; let gr = groups[groups.length - 1]; if (!gr || gr.key !== key) groups.push(gr = { key, e, items: [] }); gr.items.push(e); });
-  const plays = groups.length ? groups.reverse().map(gr => `<div><div class="lv-ihead"><span>${gr.e.pre.half === 'top' ? 'Alta' : 'Baja'} ${gr.e.pre.inn}ª</span><b>Batea ${esc(nm(gr.e.side))}</b></div>${gr.items.slice().reverse().map(e => { const ix = g.ev.indexOf(e), pa = !['SB', 'CS'].includes(e.res); return `<${pa ? `button type="button" data-pzpa="${ix}" title="Ver el turno"` : 'div'} class="lv-play${pa ? ' pz-pa' : ''}${e.runs ? ' score' : ''}${e.side === 'A' ? ' them' : ''}"><span class="lv-pn">${e.outs > e.pre.outs ? e.outs + 'º out' : ''}</span><div>${esc(e.txt)}${pa ? `<small class="pz-np">${pzPitches(g)[ix].list.length} lanz. · cuenta ${pzCount(g, ix)}</small>` : ''}</div><span class="lv-runs">${e.runs ? '+' + e.runs : ''}</span></${pa ? 'button' : 'div'}>`; }).join('')}</div>`).join('')
+  const subsAt = k => (g.subs || []).filter(x => x.at === k).map(x => ({ sub: x }));
+  g.ev.slice(0, st.n).forEach((e, k) => { const key = e.pre.inn + e.pre.half; let gr = groups[groups.length - 1]; if (!gr || gr.key !== key) groups.push(gr = { key, e, items: [] }); gr.items.push(...subsAt(k), e); });
+  if (subsAt(st.n).length && c) { const key = c.inn + c.half; let gr = groups[groups.length - 1]; if (!gr || gr.key !== key) groups.push(gr = { key, e: { pre: c, side: c.half === 'top' ? 'A' : 'H' }, items: [] }); gr.items.push(...subsAt(st.n)); }
+  const plays = groups.length ? groups.reverse().map(gr => `<div><div class="lv-ihead"><span>${gr.e.pre.half === 'top' ? 'Alta' : 'Baja'} ${gr.e.pre.inn}ª</span><b>Batea ${esc(nm(gr.e.side))}</b></div>${gr.items.slice().reverse().map(e => { if (e.sub) return `<div class="lv-play pz-subp"><span class="lv-pn">Cambio</span><div>${esc(pzSubTxt(g, e.sub))}</div><span></span></div>`; const ix = g.ev.indexOf(e), pa = !['SB', 'CS'].includes(e.res); return `<${pa ? `button type="button" data-pzpa="${ix}" title="Ver el turno"` : 'div'} class="lv-play${pa ? ' pz-pa' : ''}${e.runs ? ' score' : ''}${e.side === 'A' ? ' them' : ''}"><span class="lv-pn">${e.outs > e.pre.outs ? e.outs + 'º out' : ''}</span><div>${esc(e.txt)}${pa ? `<small class="pz-np">${pzPitches(g)[ix].list.length} lanz. · cuenta ${pzCount(g, ix)}</small>` : ''}</div><span class="lv-runs">${e.runs ? '+' + e.runs : ''}</span></${pa ? 'button' : 'div'}>`; }).join('')}</div>`).join('')
     : '<div class="empty">Por jugarse la primera bola.</div>';
   const tabs = `<div class="lv-seg pz-tabs" role="tablist" aria-label="Vista del juego"><button role="tab" data-pztab="live" aria-pressed="${pzTab !== 'box'}">En vivo</button><button role="tab" data-pztab="box" aria-pressed="${pzTab === 'box'}">Box score</button></div>`;
   const main = pzTab === 'box' ? pzBoxHTML(k, st, L, line)
@@ -6904,7 +6912,7 @@ function pzPaOpen(idx) {
 function pzPaRender() {
   const { g, n, idx } = pzPa, e = g.ev[idx], pcAll = pzPitches(g), pc = pcAll[idx], bk = e.side, fk = bk === 'A' ? 'H' : 'A';
   const T = { A: lpTeam(g.A), H: lpTeam(g.H) }, nm = s => T[s].short || T[s].name, b = pzPlayer(g[bk], 'b', e.who), p = pzPlayer(g[fk], 'p', e.pre.pit);
-  const si = g.lu[bk].indexOf(e.who), out = e.outs > e.pre.outs ? e.outs : 0, reach = pzReach(g, idx, n);
+  const si = pzSlotOf(g, bk, e.who), out = e.outs > e.pre.outs ? e.outs : 0, reach = pzReach(g, idx, n);
   const pa = { res: e.res, play: e.play || '', out, rbi: e.rbi, reach, sb: 0, cs: false, ...(e.loc ? { loc: e.loc } : {}) };
   const pas = []; for (let k = 0; k < n; k++) if (pcAll[k]) pas.push(k);
   const at = pas.indexOf(idx), prev = pas[at - 1], next = pas[at + 1];
@@ -6947,14 +6955,14 @@ function pzBoxHTML(k, st, L, line) {
   const g = st.g, B = pzBox(g, st.n), T = { A: lpTeam(g.A), H: lpTeam(g.H) }, dec = st.final ? pzDecisions(g) : { A: {}, H: {} };
   const P = (s, kind, i) => pzPlayer(g[s], kind, i), DEC = { G: 'Ganador', P: 'Perdedor', S: 'Salvamento' };
   const decTxt = st.final ? ['A', 'H'].flatMap(s => Object.entries(dec[s] || {}).map(([i, d]) => ({ d, t: `${DEC[d]}: ${pzShort(P(s, 'p', +i).n)} (${g[s]})` }))).sort((a, b) => 'GPS'.indexOf(a.d) - 'GPS'.indexOf(b.d)).map(x => x.t).join(' · ') : '';
-  const bat = s => `<div class="scroll"><table><thead><tr><th class="l">${esc(T[s].short)} · bateo</th><th class="l">Pos</th><th>AB</th><th>C</th><th>H</th><th>2B</th><th>3B</th><th>HR</th><th>CI</th><th>BB</th><th>K</th><th>AVG</th></tr></thead><tbody>${B[s].bat.map(x => { const p = P(s, 'b', x.i); return `<tr><td class="l name"><button type="button" class="lp-open" data-lp="${esc(g[s])}|b|${x.i}">${esc(p.n)}</button></td><td class="l">${esc(p.pos)}</td>${[x.ab, x.r, x.h, x.d, x.t, x.hr, x.rbi, x.bb, x.so].map(v => `<td>${v}</td>`).join('')}<td>${fmtRate(derive({ ...p }).avg)}</td></tr>`; }).join('')}</tbody>
+  const bat = s => `<div class="scroll"><table><thead><tr><th class="l">${esc(T[s].short)} · bateo</th><th class="l">Pos</th><th>AB</th><th>C</th><th>H</th><th>2B</th><th>3B</th><th>HR</th><th>CI</th><th>BB</th><th>K</th><th>AVG</th></tr></thead><tbody>${B[s].bat.map(x => { const p = P(s, 'b', x.i); return `<tr><td class="l name${x.sub ? ' pz-subr' : ''}">${x.sub ? '<span aria-label="sustituto">↳</span> ' : ''}<button type="button" class="lp-open" data-lp="${esc(g[s])}|b|${x.i}">${esc(p.n)}</button></td><td class="l">${esc(p.pos)}</td>${[x.ab, x.r, x.h, x.d, x.t, x.hr, x.rbi, x.bb, x.so].map(v => `<td>${v}</td>`).join('')}<td>${fmtRate(derive({ ...p }).avg)}</td></tr>`; }).join('')}</tbody>
     <tfoot><tr class="tot"><td class="l">Totales</td><td></td>${['ab', 'r', 'h', 'd', 't', 'hr', 'rbi', 'bb', 'so'].map(f => `<td>${B[s].bat.reduce((a, x) => a + x[f], 0)}</td>`).join('')}<td></td></tr></tfoot></table></div>`;
   const pit = s => `<div class="scroll"><table><thead><tr><th class="l">${esc(T[s].short)} · pitcheo</th><th>IP</th><th>H</th><th>C</th><th>CL</th><th>BB</th><th>K</th><th>HR</th><th>NP</th><th>ERA</th></tr></thead><tbody>${B[s].pit.map(x => { const p = P(s, 'p', x.i), d = (dec[s] || {})[x.i]; return `<tr><td class="l name"><button type="button" class="lp-open" data-lp="${esc(g[s])}|p|${x.i}">${esc(p.n)}</button>${d ? ` <span class="chip">${d}</span>` : ''}</td><td>${outsToIp(x.outs)}</td><td>${x.h}</td><td>${x.r}</td><td>${x.r}</td><td>${x.bb}</td><td>${x.so}</td><td>${x.hr}</td><td>${x.np}</td><td>${(p.er * 27 / p.outs).toFixed(2)}</td></tr>`; }).join('')}</tbody></table></div>`;
   // Hoja de anotación: una fila por bateador y una casilla por entrada con el rombo de cada turno
   const sheet = s => {
     const sh = pzSheet(g, st.n, s), inns = L.L.A.length, by = i => B[s].bat.find(x => x.i === i) || {};
     const rows = sh.slots.map((i, si) => { const p = P(s, 'b', i), b = by(i), pa = Object.keys(sh.cells).filter(c => c.startsWith(si + '_')).reduce((a, c) => a + sh.cells[c].length, 0);
-      return `<tr><td class="slotno">${si + 1}</td><td class="slot"><b>${esc(pzShort(p.n))}</b> <span class="sub">#${esc(p.num)} · ${esc(p.pos)}</span></td>${Array.from({ length: inns }, (_, j) => { const arr = sh.cells[si + '_' + (j + 1)] || []; return `<td class="cell">${arr.length ? `<button type="button" class="pz-cell" data-pzpa="${arr[0].ev}" title="${esc(arr.map(x => x.res + (x.play ? ' ' + x.play : '')).join(' · '))} · ver el turno" aria-label="${esc(pzShort(p.n))}, ${j + 1}ª entrada: ${esc(arr[0].res)}. Ver el turno">${diamondSVG(arr[0], arr.length > 1 ? arr.length - 1 : 0)}</button>` : `<div class="pz-cell">${diamondSVG(null)}</div>`}</td>`; }).join('')}${[pa, b.r || 0, b.h || 0, b.rbi || 0, b.bb || 0, b.so || 0].map(v => `<td class="tot">${v}</td>`).join('')}</tr>`; }).join('');
+      return `<tr><td class="slotno">${sh.no[si]}</td><td class="slot">${sh.no[si] === '' ? '↳ ' : ''}<b>${esc(pzShort(p.n))}</b> <span class="sub">#${esc(p.num)} · ${esc(p.pos)}</span></td>${Array.from({ length: inns }, (_, j) => { const arr = sh.cells[si + '_' + (j + 1)] || []; return `<td class="cell">${arr.length ? `<button type="button" class="pz-cell" data-pzpa="${arr[0].ev}" title="${esc(arr.map(x => x.res + (x.play ? ' ' + x.play : '')).join(' · '))} · ver el turno" aria-label="${esc(pzShort(p.n))}, ${j + 1}ª entrada: ${esc(arr[0].res)}. Ver el turno">${diamondSVG(arr[0], arr.length > 1 ? arr.length - 1 : 0)}</button>` : `<div class="pz-cell">${diamondSVG(null)}</div>`}</td>`; }).join('')}${[pa, b.r || 0, b.h || 0, b.rbi || 0, b.bb || 0, b.so || 0].map(v => `<td class="tot">${v}</td>`).join('')}</tr>`; }).join('');
     const perInn = f => Array.from({ length: inns }, (_, j) => { const v = L.L[s][j]; return f === 'c' ? `<td>${v === '' ? '' : v}</td>` : `<td>${v === '' || v === 'X' ? '' : g.ev.slice(0, st.n).filter(e => e.side === s && e.pre.inn === j + 1 && ['H1', 'H2', 'H3', 'HR'].includes(e.res)).length}</td>`; }).join('');
     return `<section class="panel pz-sheetp"><div class="ph"><h2>${esc(T[s].name)} al bat</h2><span class="sub">Hoja de anotación · toca un rombo para ver el turno</span></div><div class="scroll"><table class="card pz-sheet"><thead><tr><th>#</th><th style="text-align:left;padding-left:8px">Nombre · Pos</th>${Array.from({ length: inns }, (_, j) => `<th class="inn">${j + 1}</th>`).join('')}<th>VB</th><th>C</th><th>H</th><th>CI</th><th>BB</th><th>K</th></tr></thead><tbody>${rows}</tbody>
       <tfoot><tr><td colspan="2" class="ft">C · carreras</td>${perInn('c')}<td colspan="6"></td></tr><tr><td colspan="2" class="ft">H · hits</td>${perInn('h')}<td colspan="6"></td></tr></tfoot></table></div></section>`;
@@ -7023,7 +7031,7 @@ async function pzPdf(k) {
       doc.autoTable({ ...base, startY: yy, tableWidth: 'wrap', columnStyles: colStyles, styles: { ...base.styles, valign: 'middle', fontSize: 7.5 },
         head: [['#', 'Nombre - Pos', ...Array.from({ length: inns }, (_, i) => String(i + 1)), 'VB', 'C', 'H', 'CI', 'BB', 'K']],
         body: sh.slots.map((i, si) => { const p = pzPlayer(g[s], 'b', i), b = B[s].bat.find(x => x.i === i) || {}, pa = Object.keys(sh.cells).filter(c => c.startsWith(si + '_')).reduce((a, c) => a + sh.cells[c].length, 0);
-          return [String(si + 1), pdfSafe(`${p.n}  ${p.pos}`), ...Array(inns).fill(''), ...[pa, b.r || 0, b.h || 0, b.rbi || 0, b.bb || 0, b.so || 0].map(String)]; }),
+          return [String(sh.no[si]), pdfSafe(`${sh.no[si] === '' ? '> ' : ''}${p.n}  ${p.pos}`), ...Array(inns).fill(''), ...[pa, b.r || 0, b.h || 0, b.rbi || 0, b.bb || 0, b.so || 0].map(String)]; }),
         foot: [[{ content: 'C - carreras', colSpan: 2, styles: { halign: 'right' } }, ...L.L[s].map(v => String(v)), { content: '', colSpan: 6 }]],
         didDrawCell: d => { if (d.section !== 'body' || d.column.index < 2 || d.column.index >= 2 + inns) return; const arr = sh.cells[d.row.index + '_' + (d.column.index - 1)] || []; pdfDiamond(doc, d.cell.x, d.cell.y, d.cell.width, d.cell.height, arr[0], arr.length > 1 ? arr.length - 1 : 0); } });
     });
@@ -7087,7 +7095,7 @@ async function pzPdfSheet(k) {
         head: [['#', 'Bateador · Pos', ...Array.from({ length: inns }, (_, i) => String(i + 1)), 'VB', 'C', 'H', 'CI', 'BB', 'K', 'BR']],
         body: sh.slots.map((i, si) => {
           const p = pzPlayer(g[s], 'b', i), b = B[s].bat.find(x => x.i === i) || {}, cells = Object.keys(sh.cells).filter(c => c.startsWith(si + '_')).map(c => sh.cells[c]).flat();
-          return [String(si + 1), pdfSafe(`#${p.num} ${p.n}\n${p.pos} · batea ${p.bats === 'Z' ? 'zurdo' : 'derecho'}`), ...Array(inns).fill(''), ...[cells.length, b.r || 0, b.h || 0, b.rbi || 0, b.bb || 0, b.so || 0, cells.reduce((a, c) => a + (c.sb || 0), 0)].map(String)];
+          return [String(sh.no[si]), pdfSafe(`${sh.no[si] === '' ? '> ' : ''}#${p.num} ${p.n}\n${p.pos} · batea ${p.bats === 'Z' ? 'zurdo' : 'derecho'}`), ...Array(inns).fill(''), ...[cells.length, b.r || 0, b.h || 0, b.rbi || 0, b.bb || 0, b.so || 0, cells.reduce((a, c) => a + (c.sb || 0), 0)].map(String)];
         }),
         foot: [
           [{ content: 'C - carreras', colSpan: 2, styles: { halign: 'right' } }, ...L.L[s].map(v => String(v)), { content: `Total ${L.R[s]}`, colSpan: tot }],
@@ -7350,8 +7358,9 @@ function pmConsoleHTML() {
   const cur = rec.cur || [], q = cur[cur.length - 1], np = pzManNp(g) + cur.length, bipOpen = pzManEnd(q) === 'X';
   if (bipOpen && !PM.bip) PM.bip = { res: '', play: '', loc: null, dest: null, rbi: null, auto: true };
   if (!bipOpen) PM.bip = null;
-  const ars = pzArsenal(pt);
-  const duel = `<div class="pm-duel"><div class="pm-who">${lpPhoto(bt.mlb, 'pz-ph')}<div><small>Al bat · ${esc(nm(s.bk))}</small><b>${esc(bt.n)}</b><span class="sub">#${esc(bt.num)} · ${esc(bt.pos)} · batea ${bt.bats === 'Z' ? 'zurdo' : 'derecho'} · hoy ${bl.h} de ${bl.ab}${bl.rbi ? `, ${bl.rbi} CI` : ''}</span></div></div>
+  const ars = pzArsenal(pt), bench = sd => pzManBench(rec, sd).map(i => { const p = pmBat(rec[sd], i); return `<option value="${i}">#${esc(p.num)} ${esc(p.n)} · ${esc(p.pos)}</option>`; }).join('');
+  const duel = `<div class="pm-duel"><div class="pm-who">${lpPhoto(bt.mlb, 'pz-ph')}<div><small>Al bat · ${esc(nm(s.bk))}</small><b>${esc(bt.n)}</b><span class="sub">#${esc(bt.num)} · ${esc(bt.pos)} · batea ${bt.bats === 'Z' ? 'zurdo' : 'derecho'} · hoy ${bl.h} de ${bl.ab}${bl.rbi ? `, ${bl.rbi} CI` : ''}</span>
+      ${cur.length || bipOpen ? '' : `<select id="pmPH" aria-label="Bateador emergente"><option value="">Bateador emergente…</option>${bench(s.bk)}</select>`}</div></div>
     <div class="pm-who">${lpPhoto(pt.mlb, 'pz-ph')}<div><small>Lanza · ${esc(nm(s.fk))}</small><b>${esc(pt.n)}</b><span class="sub">${np} ${np === 1 ? 'lanzamiento' : 'lanzamientos'} · lanza ${pt.thr === 'Z' ? 'zurdo' : 'derecho'}</span>
       <select id="pmPitCh" aria-label="Cambiar de pitcher"><option value="">Cambiar pitcher…</option>${ROSTERS_DEMO[rec[s.fk]].pit.map((p, k) => k === s.pit ? '' : `<option value="${k}">#${esc(p.num)} ${esc(p.n)}</option>`).join('')}</select></div></div></div>`;
   const cnt = q ? `${Math.min(q.b, 3)}-${Math.min(q.s, 2)}` : '0-0';
@@ -7361,14 +7370,25 @@ function pmConsoleHTML() {
       <label class="f">Velocidad, mph (opcional)<input id="pmMph" type="number" inputmode="numeric" min="40" max="110" value="${esc(PM.mph)}" style="width:110px"></label>
       <div class="pa-pcb" id="pmPc">${['B', 'S', 'W', 'F', 'X', 'G'].map(t => `<button type="button" data-pmp="${t}"${bipOpen ? ' disabled' : ''}><i class="pp pp-${t}"></i>${PZ_PT[t]}</button>`).join('')}</div>
       <div class="row spread"><span class="sub">${cur.length ? cur.map((x, j) => `<i class="pp pp-${x.t}" title="${PZ_PT[x.t]}">${j + 1}</i>`).join(' ') : 'La cuarta bola, el tercer strike y el golpe se anotan solos.'}</span><button type="button" class="btn sm" id="pmUndoPitch"${cur.length ? '' : ' disabled'}>Deshacer lanzamiento</button></div></div></div></section>`;
-  const steals = !bipOpen && s.bases.some(x => x != null) ? `<section class="panel"><div class="ph"><h2>Corredores</h2></div><div class="pm-runs">${s.bases.map((x, i) => x == null ? '' : `<div class="pm-run"><b>${i + 1}ª</b><span>${esc(pzShort(pmBat(rec[s.bk], x).n))}</span>${i === 2 || s.bases[i + 1] == null ? `<button type="button" class="btn sm" data-pmsb="${i}">Se roba ${i === 2 ? 'home' : (i + 2) + 'ª'}</button><button type="button" class="btn sm" data-pmcs="${i}">Atrapado robando</button>` : ''}</div>`).join('')}</div></section>` : '';
-  return `${sb}${duel}<div class="pm-cols"><div>${pad}${bipOpen ? pmBipHTML(s) : ''}${steals}</div><div>${tools}</div></div>${pmBoxHTML()}`;
+  const steals = !bipOpen && s.bases.some(x => x != null) ? `<section class="panel"><div class="ph"><h2>Corredores</h2></div><div class="pm-runs">${s.bases.map((x, i) => x == null ? '' : `<div class="pm-run"><b>${i + 1}ª</b><span>${esc(pzShort(pmBat(rec[s.bk], x).n))}</span>${i === 2 || s.bases[i + 1] == null ? `<button type="button" class="btn sm" data-pmsb="${i}">Se roba ${i === 2 ? 'home' : (i + 2) + 'ª'}</button><button type="button" class="btn sm" data-pmcs="${i}">Atrapado robando</button>` : ''}<select data-pmpr="${i}" aria-label="Corredor emergente"><option value="">Corredor emergente…</option>${bench(s.bk)}</select></div>`).join('')}</div></section>` : '';
+  return `${sb}${duel}<div class="pm-cols"><div>${pad}${bipOpen ? pmBipHTML(s) : ''}${steals}</div><div>${pmSubsHTML(s, bench)}${tools}</div></div>${pmBoxHTML()}`;
 }
 // Box score del juego que se está anotando: se llena con cada lanzamiento y cada jugada (toca un rombo para ver el turno)
 function pmBoxHTML() {
   const st = pzState(PZ_FAV); if (!st.manual) return '';
   pzCur = st.g.H;
   return `<div class="pm-box">${pzBoxHTML(PZ_FAV, st, pzLine(st.g, st.n), pzLineHTML(st.g, pzLine(st.g, st.n)))}</div>`;
+}
+// Cambios en el lineup: el defensivo (cualquier turno de cualquiera de los dos equipos) y la lista de los que se han hecho
+function pmSubsHTML(s, bench) {
+  const rec = PM.rec, g = pzManGame(rec), sw = PM.sw || (PM.sw = { side: s.fk, slot: 0 }), T = { A: lpTeam(rec.A), H: lpTeam(rec.H) };
+  const last = (rec.subs || [])[(rec.subs || []).length - 1], canUndo = last && last.at === rec.ev.length;
+  const list = (rec.subs || []).slice(-6).reverse().map(x => `<div class="lv-play pz-subp"><span class="lv-pn">${x.kind === 'PH' ? 'BE' : x.kind === 'PR' ? 'CE' : 'Def'}</span><div>${esc(pzSubTxt(g, x))}</div><span></span></div>`).join('');
+  return `<section class="panel"><div class="ph"><h2>Cambios</h2>${canUndo ? '<button type="button" class="btn sm" id="pmSubUndo">Deshacer último cambio</button>' : ''}</div>
+    <div class="pm-sw"><select id="pmSwSide" aria-label="Equipo">${['A', 'H'].map(x => `<option value="${x}"${x === sw.side ? ' selected' : ''}>${esc(T[x].short || T[x].name)}</option>`).join('')}</select>
+      <select id="pmSwSlot" aria-label="Sale">${s.lu[sw.side].map((i, j) => `<option value="${j}"${j === sw.slot ? ' selected' : ''}>${j + 1}. Sale ${esc(pzShort(pmBat(rec[sw.side], i).n))}</option>`).join('')}</select>
+      <select id="pmSwWho" aria-label="Entra"><option value="">Entra…</option>${bench(sw.side)}</select><button type="button" class="btn sm" id="pmSwGo">Hacer cambio</button></div>
+    ${list ? `<div class="lv-plays">${list}</div>` : '<p class="sub" style="margin:0">El bateador emergente se elige en la tarjeta del bateador y el corredor emergente en Corredores.</p>'}</section>`;
 }
 // Batazo: dónde cayó, el resultado, la jugada y a dónde llegó cada corredor
 function pmBipHTML(s) {
@@ -7424,7 +7444,7 @@ document.addEventListener('click', e => {
     if (S0.A === S0.H) { toast('Elige dos clubes distintos.'); return; }
     if (dup) { toast(`El lineup de ${lpTeam(S0[dup]).name} tiene un jugador repetido.`); return; }
     PM.rec = { on: true, v: 1, A: S0.A, H: S0.H, inns: S0.inns, park: S0.park.trim(), t0: Date.now(), t1: null, lu: S0.lu, pit: S0.pit, ev: [], pc: [], cur: [], fin: false, by: (me && me.name) || '' };
-    PM.zone = null; PM.ty = ''; PM.mph = ''; PM.bip = null; pmChange(false); window.scrollTo(0, 0); toast('¡Juego en vivo! Ya está en la pizarra'); return;
+    PM.zone = null; PM.ty = ''; PM.mph = ''; PM.bip = null; PM.sw = null; pmChange(false); window.scrollTo(0, 0); toast('¡Juego en vivo! Ya está en la pizarra'); return;
   }
   if (!rec) return;
   if (b.dataset.pmp) { pmPitch(b.dataset.pmp); return; }
@@ -7443,6 +7463,11 @@ document.addEventListener('click', e => {
     const e = pzManAdd(rec, { res: x.res, play: x.play, loc: x.loc, dest: x.dest, rbi: x.rbi }); PM.bip = null; toast(e.txt); pmChange(false); return;
   }
   if (b.dataset.pmsb || b.dataset.pmcs) { const e = pzManAdd(rec, { res: b.dataset.pmsb ? 'SB' : 'CS', base: +(b.dataset.pmsb || b.dataset.pmcs) }); toast(e.txt); pmChange(false); return; }
+  if (b.id === 'pmSubUndo') { const x = pzManSubUndo(rec); if (x) toast('Se deshizo el cambio'); pmChange(false); return; }
+  if (b.id === 'pmSwGo') {
+    const who = $('#pmSwWho').value; if (who === '') { toast('Elige quién entra.'); return; }
+    const x = pzManSub(rec, PM.sw.side, PM.sw.slot, +who, 'DEF'); if (x) toast(pzSubTxt(pzManGame(rec), x)); pmChange(false); return;
+  }
   if (b.id === 'pmEnd') { if (!confirm('¿Terminar el juego aquí? Queda como Final con el marcador actual.')) return; rec.fin = true; rec.t1 = Date.now(); pmChange(); return; }
   if (b.id === 'pmNew') { PM.rec = null; PM.setup = null; pmRender(); return; }
   if (b.id === 'pmOff') {
@@ -7457,6 +7482,10 @@ document.addEventListener('change', e => {
   if (t.dataset.pmlu) { const [s, j] = t.dataset.pmlu.split('|'); PM.setup.lu[s][+j] = +t.value; return; }
   if (t.dataset.pmsp) { PM.setup.pit[t.dataset.pmsp] = +t.value; return; }
   if (t.id === 'pmPitCh' && t.value !== '') { const s = pzManNow(PM.rec); PM.rec.pit[s.fk] = +t.value; PM.ty = ''; toast(`Entra a lanzar ${pmPit(PM.rec[s.fk], +t.value).n}`); pmChange(); return; }
+  if (t.id === 'pmPH' && t.value !== '') { const s = pzManNow(PM.rec), x = pzManSub(PM.rec, s.bk, s.lu[s.bk].indexOf(s.bat), +t.value, 'PH'); if (x) toast(pzSubTxt(pzManGame(PM.rec), x)); pmChange(false); return; }
+  if (t.dataset.pmpr && t.value !== '') { const s = pzManNow(PM.rec), out = s.bases[+t.dataset.pmpr], x = pzManSub(PM.rec, s.bk, s.lu[s.bk].indexOf(out), +t.value, 'PR'); if (x) toast(pzSubTxt(pzManGame(PM.rec), x)); pmChange(false); return; }
+  if (t.id === 'pmSwSide') { PM.sw = { side: t.value, slot: 0 }; pmRender(); return; }
+  if (t.id === 'pmSwSlot') { PM.sw.slot = +t.value; return; }
   if (t.id === 'pmRbi' && PM.bip) { PM.bip.rbi = Math.max(0, Math.min(4, parseInt(t.value, 10) || 0)); pmRender(); }
 });
 document.addEventListener('input', e => {
